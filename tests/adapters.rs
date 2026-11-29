@@ -1,6 +1,9 @@
 #[test]
 fn kde_session_selects_kde_backend() {
-    let env = vec![("XDG_CURRENT_DESKTOP", "KDE"), ("XDG_SESSION_TYPE", "wayland")];
+    let env = vec![
+        ("XDG_CURRENT_DESKTOP", "KDE"),
+        ("XDG_SESSION_TYPE", "wayland"),
+    ];
     let backend = clipwake::adapters::select_linux_backend(&env);
     assert_eq!(backend, "kde-plasma");
 }

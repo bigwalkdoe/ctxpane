@@ -15,7 +15,9 @@ pub fn data_dir() -> Option<PathBuf> {
 pub fn runtime_dir() -> Option<PathBuf> {
     std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
-        .or_else(|| directories::BaseDirs::new().map(|b| b.runtime_dir().map(|p| p.to_path_buf())).flatten())
+        .or_else(|| {
+            directories::BaseDirs::new().and_then(|b| b.runtime_dir().map(|p| p.to_path_buf()))
+        })
 }
 
 pub fn socket_path() -> Option<PathBuf> {
@@ -23,10 +25,10 @@ pub fn socket_path() -> Option<PathBuf> {
 }
 
 pub fn expand_tilde(path: &str) -> PathBuf {
-    if let Some(stripped) = path.strip_prefix("~/") {
-        if let Some(home) = directories::BaseDirs::new().map(|b| b.home_dir().to_path_buf()) {
-            return home.join(stripped);
-        }
+    if let Some(stripped) = path.strip_prefix("~/")
+        && let Some(home) = directories::BaseDirs::new().map(|b| b.home_dir().to_path_buf())
+    {
+        return home.join(stripped);
     }
     PathBuf::from(path)
 }

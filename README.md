@@ -82,6 +82,8 @@ cargo test -q
 cargo run -- --help
 ```
 
+CI runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test -q` on GitHub Actions. Tagged `v*` releases publish Linux x86_64 artifacts.
+
 ## MCP
 
 See [`docs/mcp-host-config.md`](docs/mcp-host-config.md) for host configuration and tool/resource details.

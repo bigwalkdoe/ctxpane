@@ -4,7 +4,10 @@ use std::path::Path;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 
-async fn send_request<T: serde::de::DeserializeOwned>(socket: &Path, req: &IpcRequest) -> Result<T> {
+async fn send_request<T: serde::de::DeserializeOwned>(
+    socket: &Path,
+    req: &IpcRequest,
+) -> Result<T> {
     let mut stream = UnixStream::connect(socket).await.map_err(|e| {
         anyhow::anyhow!(
             "clipwake daemon is not running or socket unavailable at {}: {e}. Start it with `cw daemon`.",
@@ -60,7 +63,11 @@ pub async fn inject_test_clipboard(
     .await
 }
 
-pub async fn write_scratchpad(socket: &Path, name: &str, content: &str) -> Result<serde_json::Value> {
+pub async fn write_scratchpad(
+    socket: &Path,
+    name: &str,
+    content: &str,
+) -> Result<serde_json::Value> {
     send_request(
         socket,
         &IpcRequest::WriteScratchpad {
@@ -85,7 +92,10 @@ pub async fn list_scratchpads(socket: &Path) -> Result<Vec<crate::model::Scratch
     send_request(socket, &IpcRequest::ListScratchpads).await
 }
 
-pub async fn recent_clipboard(socket: &Path, limit: usize) -> Result<Vec<crate::model::ClipboardItem>> {
+pub async fn recent_clipboard(
+    socket: &Path,
+    limit: usize,
+) -> Result<Vec<crate::model::ClipboardItem>> {
     send_request(socket, &IpcRequest::RecentClipboard { limit }).await
 }
 
@@ -93,14 +103,11 @@ pub async fn recent_windows(socket: &Path, limit: usize) -> Result<Vec<crate::mo
     send_request(socket, &IpcRequest::RecentWindows { limit }).await
 }
 
-pub async fn get_clipboard_item(socket: &Path, id: &str) -> Result<Option<crate::model::ClipboardItem>> {
-    send_request(
-        socket,
-        &IpcRequest::GetClipboardItem {
-            id: id.to_string(),
-        },
-    )
-    .await
+pub async fn get_clipboard_item(
+    socket: &Path,
+    id: &str,
+) -> Result<Option<crate::model::ClipboardItem>> {
+    send_request(socket, &IpcRequest::GetClipboardItem { id: id.to_string() }).await
 }
 
 pub async fn search_context(

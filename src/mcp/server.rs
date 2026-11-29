@@ -1,12 +1,13 @@
 use anyhow::Result;
 use rmcp::{
+    ErrorData, RoleServer, ServerHandler, ServiceExt,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
     model::{
-        CallToolResult, ContentBlock, ListResourcesResult, ListResourceTemplatesResult,
-        PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResult,
-        Resource, ResourceContents, ResourceTemplate, ServerCapabilities, ServerConfig,
+        CallToolResult, ContentBlock, ListResourceTemplatesResult, ListResourcesResult,
+        PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResult, Resource,
+        ResourceContents, ResourceTemplate, ServerCapabilities, ServerConfig,
     },
-    schemars, tool, tool_handler, tool_router, ErrorData, RoleServer, ServerHandler, ServiceExt,
+    schemars, tool, tool_handler, tool_router,
 };
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -14,6 +15,7 @@ use std::path::PathBuf;
 #[derive(Debug, Clone)]
 pub struct ClipwakeMcp {
     socket: PathBuf,
+    #[allow(dead_code)]
     tool_router: ToolRouter<Self>,
 }
 
@@ -85,7 +87,9 @@ fn resource_text(uri: &str, text: String) -> ReadResourceResult {
 
 #[tool_router]
 impl ClipwakeMcp {
-    #[tool(description = "Search recent ClipWake context across clipboard, windows, and scratchpads.")]
+    #[tool(
+        description = "Search recent ClipWake context across clipboard, windows, and scratchpads."
+    )]
     async fn search_context(
         &self,
         Parameters(args): Parameters<SearchContextArgs>,
@@ -117,11 +121,14 @@ impl ClipwakeMcp {
             Some(item) => {
                 let mut obj = serde_json::to_value(&item)
                     .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
-                if item.mime_type.starts_with("image/") {
-                    if let serde_json::Value::Object(ref mut m) = obj {
-                        m.insert("bytes_available".to_string(), serde_json::Value::Bool(false));
-                        m.insert("image_base64".to_string(), serde_json::Value::Null);
-                    }
+                if item.mime_type.starts_with("image/")
+                    && let serde_json::Value::Object(ref mut m) = obj
+                {
+                    m.insert(
+                        "bytes_available".to_string(),
+                        serde_json::Value::Bool(false),
+                    );
+                    m.insert("image_base64".to_string(), serde_json::Value::Null);
                 }
                 obj
             }
@@ -194,9 +201,12 @@ impl ServerHandler for ClipwakeMcp {
         if let Ok(pads) = crate::ipc::client::list_scratchpads(self.socket()).await {
             for pad in pads {
                 resources.push(
-                    Resource::new(format!("clipwake://scratchpad/{}", pad.name), pad.name.clone())
-                        .with_description("Named ClipWake scratchpad")
-                        .with_mime_type("text/plain"),
+                    Resource::new(
+                        format!("clipwake://scratchpad/{}", pad.name),
+                        pad.name.clone(),
+                    )
+                    .with_description("Named ClipWake scratchpad")
+                    .with_mime_type("text/plain"),
                 );
             }
         }
@@ -228,10 +238,7 @@ impl ServerHandler for ClipwakeMcp {
     }
 }
 
-async fn read_resource_uri(
-    socket: &std::path::Path,
-    uri: &str,
-) -> Result<ReadResourceResult> {
+async fn read_resource_uri(socket: &std::path::Path, uri: &str) -> Result<ReadResourceResult> {
     match uri {
         "clipwake://now" => {
             let now = crate::ipc::client::now(socket).await?;

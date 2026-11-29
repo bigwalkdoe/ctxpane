@@ -1,6 +1,6 @@
 use crate::adapters::{self, AdapterEvent};
 use crate::config::Config;
-use crate::model::{AdapterCapabilities, ClipboardItem, ClearScope, WindowEvent};
+use crate::model::{AdapterCapabilities, ClearScope, ClipboardItem, WindowEvent};
 use crate::privacy::PrivacyPipeline;
 use crate::store::sqlite::SqliteStore;
 use anyhow::Result;
@@ -59,14 +59,21 @@ impl DaemonState {
             AdapterEvent::Clipboard(ev) => {
                 let pipeline = PrivacyPipeline::new(&self.config);
                 match pipeline.evaluate_clipboard(&ev) {
-                    crate::privacy::PrivacyDecision::Allow(text) | crate::privacy::PrivacyDecision::Redact(text) => {
-                        let mut item = ClipboardItem::new_text(&ev.source_app, &ev.window_title, &text);
+                    crate::privacy::PrivacyDecision::Allow(text)
+                    | crate::privacy::PrivacyDecision::Redact(text) => {
+                        let mut item =
+                            ClipboardItem::new_text(&ev.source_app, &ev.window_title, &text);
                         item.mime_type = ev.mime_type;
-                        if crate::privacy::dedupe::exceeds_max_item_bytes(&text, self.config.storage.max_item_bytes) {
+                        if crate::privacy::dedupe::exceeds_max_item_bytes(
+                            &text,
+                            self.config.storage.max_item_bytes,
+                        ) {
                             return;
                         }
                         let _ = self.store.insert_clipboard(&item);
-                        let _ = self.store.enforce_retention(chrono::Utc::now(), &self.config);
+                        let _ = self
+                            .store
+                            .enforce_retention(chrono::Utc::now(), &self.config);
                         *self.latest_clipboard.lock().unwrap() = Some(item);
                     }
                     crate::privacy::PrivacyDecision::Drop(_) => {}
@@ -82,7 +89,9 @@ impl DaemonState {
                     window_title: fev.window_title,
                 };
                 let _ = self.store.insert_window_event(&we);
-                let _ = self.store.enforce_retention(chrono::Utc::now(), &self.config);
+                let _ = self
+                    .store
+                    .enforce_retention(chrono::Utc::now(), &self.config);
                 *self.current_window.lock().unwrap() = Some(we);
             }
         }
@@ -128,10 +137,14 @@ pub fn default_socket_path() -> PathBuf {
 }
 
 fn current_env_pairs() -> Vec<(&'static str, String)> {
-    ["XDG_CURRENT_DESKTOP", "KDE_SESSION_VERSION", "KDE_FULL_SESSION", "PLASMA_SESSION", "XDG_SESSION_TYPE"]
-        .into_iter()
-        .filter_map(|k| std::env::var(k).ok().map(|v| (k, v)))
-        .collect()
+    [
+        "XDG_CURRENT_DESKTOP",
+        "KDE_SESSION_VERSION",
+        "KDE_FULL_SESSION",
+        "PLASMA_SESSION",
+        "XDG_SESSION_TYPE",
+    ]
+    .into_iter()
+    .filter_map(|k| std::env::var(k).ok().map(|v| (k, v)))
+    .collect()
 }
-
-

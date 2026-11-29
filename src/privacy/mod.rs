@@ -44,13 +44,13 @@ impl PrivacyPipeline {
             return PrivacyDecision::Drop("no_content".to_string());
         };
 
-        if self.redact_secrets {
-            if let Some(redacted) = secrets::redact_secrets(content) {
-                return match self.redaction_action {
-                    RedactionAction::Mask => PrivacyDecision::Redact(redacted),
-                    RedactionAction::Drop => PrivacyDecision::Drop("secret_detected".to_string()),
-                };
-            }
+        if self.redact_secrets
+            && let Some(redacted) = secrets::redact_secrets(content)
+        {
+            return match self.redaction_action {
+                RedactionAction::Mask => PrivacyDecision::Redact(redacted),
+                RedactionAction::Drop => PrivacyDecision::Drop("secret_detected".to_string()),
+            };
         }
 
         PrivacyDecision::Allow(content.to_string())

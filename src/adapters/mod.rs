@@ -68,7 +68,9 @@ pub fn default_linux_capabilities(backend: &str) -> AdapterCapabilities {
             focus: CapabilityState::Unsupported,
             scratchpad: CapabilityState::Active,
             backend: backend.to_string(),
-            notes: vec!["Generic Wayland capture is best-effort and may be unsupported".to_string()],
+            notes: vec![
+                "Generic Wayland capture is best-effort and may be unsupported".to_string(),
+            ],
         },
         "x11-generic" => AdapterCapabilities {
             clipboard: CapabilityState::Unsupported,

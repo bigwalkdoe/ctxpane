@@ -18,16 +18,18 @@ pub enum ConfigError {
     },
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum StorageMode {
+    #[default]
     EphemeralSqlite,
     Memory,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum RedactionAction {
+    #[default]
     Mask,
     Drop,
 }
@@ -74,7 +76,7 @@ pub struct ScratchpadConfig {
     pub auto_expire_hours: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub struct Config {
     #[serde(default)]
     pub storage: StorageConfig,
@@ -84,18 +86,6 @@ pub struct Config {
     pub window_tracker: WindowTrackerConfig,
     #[serde(default)]
     pub scratchpad: ScratchpadConfig,
-}
-
-impl Default for StorageMode {
-    fn default() -> Self {
-        Self::EphemeralSqlite
-    }
-}
-
-impl Default for RedactionAction {
-    fn default() -> Self {
-        Self::Mask
-    }
 }
 
 impl Default for StorageConfig {
@@ -135,17 +125,6 @@ impl Default for ScratchpadConfig {
         Self {
             directory: default_scratchpad_directory(),
             auto_expire_hours: default_auto_expire_hours(),
-        }
-    }
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            storage: StorageConfig::default(),
-            privacy: PrivacyConfig::default(),
-            window_tracker: WindowTrackerConfig::default(),
-            scratchpad: ScratchpadConfig::default(),
         }
     }
 }

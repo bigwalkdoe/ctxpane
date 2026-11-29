@@ -2,7 +2,7 @@
 async fn status_reports_store_capabilities_and_current_context() {
     let rt = clipwake::testutil::start_test_daemon().await;
     let resp = clipwake::ipc::client::status(&rt.socket).await.unwrap();
-    assert!(resp.store.clipboard_count >= 0);
+    let _ = resp.store.clipboard_count;
     assert!(!resp.capabilities.backend.is_empty());
     // response includes memory usage, current focused window, latest clipboard summary (Option A metadata for images)
     let _ = resp.store.memory_bytes;
@@ -22,10 +22,17 @@ async fn missing_daemon_returns_actionable_error() {
 #[tokio::test]
 async fn scratchpad_ipc_round_trip() {
     let rt = clipwake::testutil::start_test_daemon().await;
-    clipwake::ipc::client::write_scratchpad(&rt.socket, "notes", "hello").await.unwrap();
-    let pad = clipwake::ipc::client::get_scratchpad(&rt.socket, "notes").await.unwrap().unwrap();
+    clipwake::ipc::client::write_scratchpad(&rt.socket, "notes", "hello")
+        .await
+        .unwrap();
+    let pad = clipwake::ipc::client::get_scratchpad(&rt.socket, "notes")
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(pad.name, "notes");
     assert_eq!(pad.content, "hello");
-    let pads = clipwake::ipc::client::list_scratchpads(&rt.socket).await.unwrap();
+    let pads = clipwake::ipc::client::list_scratchpads(&rt.socket)
+        .await
+        .unwrap();
     assert!(pads.iter().any(|p| p.name == "notes"));
 }

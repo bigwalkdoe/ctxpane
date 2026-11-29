@@ -15,7 +15,9 @@ impl WaylandAdapter {
 }
 
 pub fn probe_capabilities() -> Result<AdapterCapabilities> {
-    Ok(crate::adapters::default_linux_capabilities("wayland-generic"))
+    Ok(crate::adapters::default_linux_capabilities(
+        "wayland-generic",
+    ))
 }
 
 impl ContextAdapter for WaylandAdapter {

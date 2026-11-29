@@ -1,7 +1,9 @@
-use crate::model::{ClearScope, ClipboardItem, Scratchpad, SearchHit, SourceType, StoreStats, WindowEvent};
+use crate::model::{
+    ClearScope, ClipboardItem, Scratchpad, SearchHit, SourceType, StoreStats, WindowEvent,
+};
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, params};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -12,18 +14,24 @@ pub struct SqliteStore {
 impl SqliteStore {
     pub fn open_memory() -> Result<Self> {
         let conn = Connection::open_in_memory().context("open in-memory sqlite")?;
-        let store = Self { conn: Mutex::new(conn) };
+        let store = Self {
+            conn: Mutex::new(conn),
+        };
         store.init()?;
         Ok(store)
     }
 
     pub fn open_path(path: &Path) -> Result<Self> {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).with_context(|| format!("create db dir {}", parent.display()))?;
+            std::fs::create_dir_all(parent)
+                .with_context(|| format!("create db dir {}", parent.display()))?;
         }
-        let conn = Connection::open(path).with_context(|| format!("open sqlite {}", path.display()))?;
+        let conn =
+            Connection::open(path).with_context(|| format!("open sqlite {}", path.display()))?;
         conn.pragma_update(None, "journal_mode", "WAL").ok();
-        let store = Self { conn: Mutex::new(conn) };
+        let store = Self {
+            conn: Mutex::new(conn),
+        };
         store.init()?;
         Ok(store)
     }
@@ -99,7 +107,8 @@ impl SqliteStore {
                 item.thumbnail_hash,
             ],
         ).context("insert clipboard item")?;
-        conn.execute("DELETE FROM clipboard_fts WHERE id = ?1", params![item.id]).ok();
+        conn.execute("DELETE FROM clipboard_fts WHERE id = ?1", params![item.id])
+            .ok();
         let content = item.content.clone().unwrap_or_default();
         conn.execute(
             "INSERT INTO clipboard_fts (id, content, window_title, source_app) VALUES (?1, ?2, ?3, ?4)",
@@ -114,22 +123,24 @@ impl SqliteStore {
             r#"SELECT id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash
                FROM clipboard_items WHERE id = ?1"#,
         )?;
-        let row = stmt.query_row(params![id], |row| {
-            let ts: String = row.get(1)?;
-            Ok(ClipboardItem {
-                id: row.get(0)?,
-                timestamp: parse_ts(&ts),
-                source_app: row.get(2)?,
-                window_title: row.get(3)?,
-                mime_type: row.get(4)?,
-                content: row.get(5)?,
-                char_count: row.get::<_, i64>(6)? as usize,
-                sha256: row.get(7)?,
-                byte_size: row.get::<_, Option<i64>>(8)?.map(|v| v as usize),
-                dimensions: row.get(9)?,
-                thumbnail_hash: row.get(10)?,
+        let row = stmt
+            .query_row(params![id], |row| {
+                let ts: String = row.get(1)?;
+                Ok(ClipboardItem {
+                    id: row.get(0)?,
+                    timestamp: parse_ts(&ts),
+                    source_app: row.get(2)?,
+                    window_title: row.get(3)?,
+                    mime_type: row.get(4)?,
+                    content: row.get(5)?,
+                    char_count: row.get::<_, i64>(6)? as usize,
+                    sha256: row.get(7)?,
+                    byte_size: row.get::<_, Option<i64>>(8)?.map(|v| v as usize),
+                    dimensions: row.get(9)?,
+                    thumbnail_hash: row.get(10)?,
+                })
             })
-        }).optional()?;
+            .optional()?;
         Ok(row)
     }
 
@@ -139,22 +150,24 @@ impl SqliteStore {
             r#"SELECT id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash
                FROM clipboard_items ORDER BY timestamp DESC LIMIT 1"#,
         )?;
-        let row = stmt.query_row([], |row| {
-            let ts: String = row.get(1)?;
-            Ok(ClipboardItem {
-                id: row.get(0)?,
-                timestamp: parse_ts(&ts),
-                source_app: row.get(2)?,
-                window_title: row.get(3)?,
-                mime_type: row.get(4)?,
-                content: row.get(5)?,
-                char_count: row.get::<_, i64>(6)? as usize,
-                sha256: row.get(7)?,
-                byte_size: row.get::<_, Option<i64>>(8)?.map(|v| v as usize),
-                dimensions: row.get(9)?,
-                thumbnail_hash: row.get(10)?,
+        let row = stmt
+            .query_row([], |row| {
+                let ts: String = row.get(1)?;
+                Ok(ClipboardItem {
+                    id: row.get(0)?,
+                    timestamp: parse_ts(&ts),
+                    source_app: row.get(2)?,
+                    window_title: row.get(3)?,
+                    mime_type: row.get(4)?,
+                    content: row.get(5)?,
+                    char_count: row.get::<_, i64>(6)? as usize,
+                    sha256: row.get(7)?,
+                    byte_size: row.get::<_, Option<i64>>(8)?.map(|v| v as usize),
+                    dimensions: row.get(9)?,
+                    thumbnail_hash: row.get(10)?,
+                })
             })
-        }).optional()?;
+            .optional()?;
         Ok(row)
     }
 
@@ -180,7 +193,8 @@ impl SqliteStore {
                 thumbnail_hash: row.get(10)?,
             })
         })?;
-        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(Into::into)
+        rows.collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(Into::into)
     }
 
     pub fn insert_window_event(&self, event: &WindowEvent) -> Result<()> {
@@ -197,7 +211,8 @@ impl SqliteStore {
                 event.window_title,
             ],
         )?;
-        conn.execute("DELETE FROM window_fts WHERE id = ?1", params![event.id]).ok();
+        conn.execute("DELETE FROM window_fts WHERE id = ?1", params![event.id])
+            .ok();
         conn.execute(
             "INSERT INTO window_fts (id, window_title, app_name, app_id) VALUES (?1, ?2, ?3, ?4)",
             params![event.id, event.window_title, event.app_name, event.app_id],
@@ -222,7 +237,8 @@ impl SqliteStore {
                 window_title: row.get(5)?,
             })
         })?;
-        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(Into::into)
+        rows.collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(Into::into)
     }
 
     pub fn current_window(&self) -> Result<Option<WindowEvent>> {
@@ -236,7 +252,11 @@ impl SqliteStore {
                VALUES (?1, ?2, ?3, ?4)"#,
             params![pad.name, pad.path, pad.content, pad.updated_at.to_rfc3339()],
         )?;
-        conn.execute("DELETE FROM scratchpad_fts WHERE name = ?1", params![pad.name]).ok();
+        conn.execute(
+            "DELETE FROM scratchpad_fts WHERE name = ?1",
+            params![pad.name],
+        )
+        .ok();
         conn.execute(
             "INSERT INTO scratchpad_fts (name, content) VALUES (?1, ?2)",
             params![pad.name, pad.content],
@@ -246,18 +266,19 @@ impl SqliteStore {
 
     pub fn get_scratchpad(&self, name: &str) -> Result<Option<Scratchpad>> {
         let conn = self.conn.lock().unwrap();
-        let mut stmt = conn.prepare(
-            "SELECT name, path, content, updated_at FROM scratchpads WHERE name = ?1",
-        )?;
-        let row = stmt.query_row(params![name], |row| {
-            let ts: String = row.get(3)?;
-            Ok(Scratchpad {
-                name: row.get(0)?,
-                path: row.get(1)?,
-                content: row.get(2)?,
-                updated_at: parse_ts(&ts),
+        let mut stmt = conn
+            .prepare("SELECT name, path, content, updated_at FROM scratchpads WHERE name = ?1")?;
+        let row = stmt
+            .query_row(params![name], |row| {
+                let ts: String = row.get(3)?;
+                Ok(Scratchpad {
+                    name: row.get(0)?,
+                    path: row.get(1)?,
+                    content: row.get(2)?,
+                    updated_at: parse_ts(&ts),
+                })
             })
-        }).optional()?;
+            .optional()?;
         Ok(row)
     }
 
@@ -275,7 +296,8 @@ impl SqliteStore {
                 updated_at: parse_ts(&ts),
             })
         })?;
-        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(Into::into)
+        rows.collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(Into::into)
     }
 
     pub fn delete_scratchpad(&self, name: &str) -> Result<()> {
@@ -285,7 +307,12 @@ impl SqliteStore {
         Ok(())
     }
 
-    pub fn search(&self, query: &str, source_type: SourceType, _since_minutes: u64) -> Result<Vec<SearchHit>> {
+    pub fn search(
+        &self,
+        query: &str,
+        source_type: SourceType,
+        _since_minutes: u64,
+    ) -> Result<Vec<SearchHit>> {
         let mut hits = Vec::new();
         let conn = self.conn.lock().unwrap();
         let q = format!("\"{}\"", query.replace('"', " "));
@@ -306,7 +333,9 @@ impl SqliteStore {
                     window_title: row.get(4)?,
                 })
             })?;
-            for r in rows { hits.push(r?); }
+            for r in rows {
+                hits.push(r?);
+            }
         }
         if matches!(source_type, SourceType::All | SourceType::Window) {
             let mut stmt = conn.prepare(
@@ -325,7 +354,9 @@ impl SqliteStore {
                     window_title: row.get(4)?,
                 })
             })?;
-            for r in rows { hits.push(r?); }
+            for r in rows {
+                hits.push(r?);
+            }
         }
         if matches!(source_type, SourceType::All | SourceType::Scratchpad) {
             let mut stmt = conn.prepare(
@@ -344,7 +375,9 @@ impl SqliteStore {
                     window_title: row.get(4)?,
                 })
             })?;
-            for r in rows { hits.push(r?); }
+            for r in rows {
+                hits.push(r?);
+            }
         }
         Ok(hits)
     }
@@ -374,9 +407,12 @@ impl SqliteStore {
 
     pub fn stats(&self) -> Result<StoreStats> {
         let conn = self.conn.lock().unwrap();
-        let clipboard_count: i64 = conn.query_row("SELECT COUNT(*) FROM clipboard_items", [], |r| r.get(0))?;
-        let window_count: i64 = conn.query_row("SELECT COUNT(*) FROM window_events", [], |r| r.get(0))?;
-        let scratchpad_count: i64 = conn.query_row("SELECT COUNT(*) FROM scratchpads", [], |r| r.get(0))?;
+        let clipboard_count: i64 =
+            conn.query_row("SELECT COUNT(*) FROM clipboard_items", [], |r| r.get(0))?;
+        let window_count: i64 =
+            conn.query_row("SELECT COUNT(*) FROM window_events", [], |r| r.get(0))?;
+        let scratchpad_count: i64 =
+            conn.query_row("SELECT COUNT(*) FROM scratchpads", [], |r| r.get(0))?;
         Ok(StoreStats {
             clipboard_count: clipboard_count as usize,
             window_count: window_count as usize,
@@ -403,13 +439,32 @@ impl SqliteStore {
     pub fn enforce_retention(&self, now: DateTime<Utc>, cfg: &crate::config::Config) -> Result<()> {
         let conn = self.conn.lock().unwrap();
         let cutoff = (now - chrono::Duration::minutes(cfg.storage.ttl_minutes as i64)).to_rfc3339();
-        conn.execute("DELETE FROM clipboard_items WHERE timestamp < ?1", params![cutoff])?;
-        conn.execute("DELETE FROM clipboard_fts WHERE id NOT IN (SELECT id FROM clipboard_items)", [])?;
-        conn.execute("DELETE FROM window_events WHERE focused_at < ?1", params![cutoff])?;
-        conn.execute("DELETE FROM window_fts WHERE id NOT IN (SELECT id FROM window_events)", [])?;
-        let scratch_cutoff = (now - chrono::Duration::hours(cfg.scratchpad.auto_expire_hours as i64)).to_rfc3339();
-        conn.execute("DELETE FROM scratchpads WHERE updated_at < ?1", params![scratch_cutoff])?;
-        conn.execute("DELETE FROM scratchpad_fts WHERE name NOT IN (SELECT name FROM scratchpads)", [])?;
+        conn.execute(
+            "DELETE FROM clipboard_items WHERE timestamp < ?1",
+            params![cutoff],
+        )?;
+        conn.execute(
+            "DELETE FROM clipboard_fts WHERE id NOT IN (SELECT id FROM clipboard_items)",
+            [],
+        )?;
+        conn.execute(
+            "DELETE FROM window_events WHERE focused_at < ?1",
+            params![cutoff],
+        )?;
+        conn.execute(
+            "DELETE FROM window_fts WHERE id NOT IN (SELECT id FROM window_events)",
+            [],
+        )?;
+        let scratch_cutoff =
+            (now - chrono::Duration::hours(cfg.scratchpad.auto_expire_hours as i64)).to_rfc3339();
+        conn.execute(
+            "DELETE FROM scratchpads WHERE updated_at < ?1",
+            params![scratch_cutoff],
+        )?;
+        conn.execute(
+            "DELETE FROM scratchpad_fts WHERE name NOT IN (SELECT name FROM scratchpads)",
+            [],
+        )?;
         drop(conn);
         self.enforce_clipboard_limit(cfg.storage.max_clipboard_items)?;
         self.enforce_window_limit(cfg.window_tracker.max_trail_length)?;
@@ -424,7 +479,10 @@ impl SqliteStore {
             )"#,
             params![max_items as i64],
         )?;
-        conn.execute("DELETE FROM window_fts WHERE id NOT IN (SELECT id FROM window_events)", [])?;
+        conn.execute(
+            "DELETE FROM window_fts WHERE id NOT IN (SELECT id FROM window_events)",
+            [],
+        )?;
         Ok(())
     }
 }

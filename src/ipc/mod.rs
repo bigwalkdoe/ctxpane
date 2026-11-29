@@ -17,17 +17,38 @@ pub struct IpcEnvelope<T> {
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum IpcRequest {
     Status,
-    Clear { scope: crate::model::ClearScope },
-    RecentClipboard { limit: usize },
-    RecentWindows { limit: usize },
-    GetClipboardItem { id: String },
-    SearchContext { query: String, source_type: crate::model::SourceType, since_minutes: u64 },
-    WriteScratchpad { name: String, content: String },
-    GetScratchpad { name: String },
+    Clear {
+        scope: crate::model::ClearScope,
+    },
+    RecentClipboard {
+        limit: usize,
+    },
+    RecentWindows {
+        limit: usize,
+    },
+    GetClipboardItem {
+        id: String,
+    },
+    SearchContext {
+        query: String,
+        source_type: crate::model::SourceType,
+        since_minutes: u64,
+    },
+    WriteScratchpad {
+        name: String,
+        content: String,
+    },
+    GetScratchpad {
+        name: String,
+    },
     ListScratchpads,
     Now,
     /// Test-only event injection; gated by CLIPWAKE_ALLOW_TEST_INJECT=1.
-    InjectTestClipboard { source_app: String, window_title: String, content: String },
+    InjectTestClipboard {
+        source_app: String,
+        window_title: String,
+        content: String,
+    },
     #[serde(other)]
     Unknown,
 }

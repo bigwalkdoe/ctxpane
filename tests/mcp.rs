@@ -1,7 +1,10 @@
 #[tokio::test]
 async fn mcp_module_exposes_run_stdio() {
     let socket = std::path::PathBuf::from("/tmp/does-not-exist-clipwake.sock");
-    let err = clipwake::mcp::run_stdio(socket).await.unwrap_err().to_string();
+    let err = clipwake::mcp::run_stdio(socket)
+        .await
+        .unwrap_err()
+        .to_string();
     assert!(err.contains("cw daemon") || err.to_lowercase().contains("socket"));
 }
 
@@ -27,9 +30,10 @@ async fn mcp_resources_expose_context() {
         .await
         .unwrap();
     assert!(now.contains("clipboard_count") || now.contains("now"));
-    let recent = clipwake::mcp::server::read_resource_text(&rt.socket, "clipwake://clipboard/recent")
-        .await
-        .unwrap();
+    let recent =
+        clipwake::mcp::server::read_resource_text(&rt.socket, "clipwake://clipboard/recent")
+            .await
+            .unwrap();
     assert!(recent.contains("resource text"));
 }
 
@@ -46,14 +50,16 @@ async fn mcp_m2_smoke() {
         .unwrap();
     assert!(search.to_string().contains("smoke"));
 
-    let pad = clipwake::mcp::server::call_write_scratchpad(&rt.socket, "m2-smoke", "scratch content")
-        .await
-        .unwrap();
+    let pad =
+        clipwake::mcp::server::call_write_scratchpad(&rt.socket, "m2-smoke", "scratch content")
+            .await
+            .unwrap();
     assert!(pad.to_string().contains("m2-smoke") || pad.to_string().contains("ok"));
 
-    let got_pad = clipwake::mcp::server::read_resource_text(&rt.socket, "clipwake://scratchpad/m2-smoke")
-        .await
-        .unwrap();
+    let got_pad =
+        clipwake::mcp::server::read_resource_text(&rt.socket, "clipwake://scratchpad/m2-smoke")
+            .await
+            .unwrap();
     assert!(got_pad.contains("scratch content"));
 
     // resources

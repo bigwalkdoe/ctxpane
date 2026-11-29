@@ -30,5 +30,9 @@ pub async fn start_test_daemon() -> TestDaemon {
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
-    TestDaemon { socket, _dir: dir, _handle: handle }
+    TestDaemon {
+        socket,
+        _dir: dir,
+        _handle: handle,
+    }
 }

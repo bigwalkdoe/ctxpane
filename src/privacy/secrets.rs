@@ -15,11 +15,11 @@ pub fn redact_secrets(content: &str) -> Option<String> {
     spans.sort_by_key(|(s, e)| (*s, *e));
     let mut merged: Vec<(usize, usize)> = Vec::new();
     for (s, e) in spans {
-        if let Some(last) = merged.last_mut() {
-            if s <= last.1 {
-                last.1 = last.1.max(e);
-                continue;
-            }
+        if let Some(last) = merged.last_mut()
+            && s <= last.1
+        {
+            last.1 = last.1.max(e);
+            continue;
         }
         merged.push((s, e));
     }
@@ -27,7 +27,11 @@ pub fn redact_secrets(content: &str) -> Option<String> {
     let mut out = String::with_capacity(content.len());
     let mut cursor = 0;
     for (s, e) in merged {
-        if s < cursor || e > content.len() || !content.is_char_boundary(s) || !content.is_char_boundary(e) {
+        if s < cursor
+            || e > content.len()
+            || !content.is_char_boundary(s)
+            || !content.is_char_boundary(e)
+        {
             continue;
         }
         out.push_str(&content[cursor..s]);
@@ -141,10 +145,10 @@ fn looks_like_jwt(token: &str) -> bool {
     if parts.iter().any(|p| p.len() < 10) {
         return false;
     }
-    if !parts
-        .iter()
-        .all(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
-    {
+    if !parts.iter().all(|p| {
+        p.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    }) {
         return false;
     }
     // High-confidence: first two segments typically start with eyJ (base64url '{"')
@@ -159,7 +163,9 @@ fn collect_credit_cards(content: &str, spans: &mut Vec<(usize, usize)>) {
             let start = i;
             let mut digits = Vec::new();
             let mut j = i;
-            while j < bytes.len() && (bytes[j].is_ascii_digit() || bytes[j] == b' ' || bytes[j] == b'-') {
+            while j < bytes.len()
+                && (bytes[j].is_ascii_digit() || bytes[j] == b' ' || bytes[j] == b'-')
+            {
                 if bytes[j].is_ascii_digit() {
                     digits.push(bytes[j] - b'0');
                 }
@@ -194,7 +200,7 @@ fn luhn_ok(digits: &[u8]) -> bool {
         sum += val;
         double = !double;
     }
-    sum % 10 == 0
+    sum.is_multiple_of(10)
 }
 
 #[cfg(test)]

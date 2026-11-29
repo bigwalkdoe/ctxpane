@@ -1,5 +1,5 @@
 use crate::daemon::DaemonState;
-use crate::ipc::{IpcRequest, OkResponse, ErrResponse};
+use crate::ipc::{ErrResponse, IpcRequest, OkResponse};
 use anyhow::Result;
 use std::path::Path;
 use std::sync::Arc;
@@ -73,12 +73,14 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
             Ok(item) => ok(item),
             Err(e) => err(e.to_string()),
         },
-        IpcRequest::SearchContext { query, source_type, since_minutes } => {
-            match state.store.search(&query, source_type, since_minutes) {
-                Ok(hits) => ok(hits),
-                Err(e) => err(e.to_string()),
-            }
-        }
+        IpcRequest::SearchContext {
+            query,
+            source_type,
+            since_minutes,
+        } => match state.store.search(&query, source_type, since_minutes) {
+            Ok(hits) => ok(hits),
+            Err(e) => err(e.to_string()),
+        },
         IpcRequest::WriteScratchpad { name, content } => {
             if !crate::scratchpad::is_valid_pad_name(&name) {
                 return err("invalid scratchpad name".to_string());
@@ -116,13 +118,15 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
             Ok(pads) => ok(pads),
             Err(e) => err(e.to_string()),
         },
-        IpcRequest::Now => {
-            ok(serde_json::json!({
-                "now": chrono::Utc::now().to_rfc3339(),
-                "status": state.status(),
-            }))
-        }
-        IpcRequest::InjectTestClipboard { source_app, window_title, content } => {
+        IpcRequest::Now => ok(serde_json::json!({
+            "now": chrono::Utc::now().to_rfc3339(),
+            "status": state.status(),
+        })),
+        IpcRequest::InjectTestClipboard {
+            source_app,
+            window_title,
+            content,
+        } => {
             if std::env::var("CLIPWAKE_ALLOW_TEST_INJECT").as_deref() != Ok("1") {
                 return err("test injection disabled; set CLIPWAKE_ALLOW_TEST_INJECT=1".to_string());
             }
@@ -148,6 +152,9 @@ fn ok<T: serde::Serialize>(data: T) -> serde_json::Value {
 }
 
 fn err(msg: String) -> serde_json::Value {
-    serde_json::to_value(ErrResponse { ok: false, error: msg })
-        .unwrap_or_else(|_| serde_json::json!({"ok": false, "error": "serialization error"}))
+    serde_json::to_value(ErrResponse {
+        ok: false,
+        error: msg,
+    })
+    .unwrap_or_else(|_| serde_json::json!({"ok": false, "error": "serialization error"}))
 }

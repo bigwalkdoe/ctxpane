@@ -26,7 +26,12 @@ impl FocusDebouncer {
     }
 
     /// Record a focus event. Returns the previous focus if it was held long enough.
-    pub fn on_focus(&mut self, app_id: &str, window_title: &str, at: Instant) -> Option<FocusEvent> {
+    pub fn on_focus(
+        &mut self,
+        app_id: &str,
+        window_title: &str,
+        at: Instant,
+    ) -> Option<FocusEvent> {
         let emit = self.pending.as_ref().and_then(|p| {
             if at.saturating_duration_since(p.at) >= self.min_focus {
                 Some(FocusEvent {
@@ -82,7 +87,8 @@ pub fn probe_capabilities() -> Result<AdapterCapabilities> {
     if !has_kde {
         caps.clipboard = CapabilityState::Unsupported;
         caps.focus = CapabilityState::Unsupported;
-        caps.notes.push("Not in a KDE Plasma session; KDE capture inactive".to_string());
+        caps.notes
+            .push("Not in a KDE Plasma session; KDE capture inactive".to_string());
         return Ok(caps);
     }
     // Clipboard/focus capture depend on session interfaces; mark unknown until verified at runtime.
@@ -144,7 +150,7 @@ impl ContextAdapter for KdeAdapter {
 
 #[cfg(test)]
 mod tests {
-    use super::{normalize_clipboard_text, FocusDebouncer};
+    use super::{FocusDebouncer, normalize_clipboard_text};
     use std::time::{Duration, Instant};
 
     #[test]
@@ -152,7 +158,10 @@ mod tests {
         let mut t = FocusDebouncer::new(1500);
         let t0 = Instant::now();
         assert!(t.on_focus("A", "a", t0).is_none());
-        assert!(t.on_focus("B", "b", t0 + Duration::from_millis(500)).is_none());
+        assert!(
+            t.on_focus("B", "b", t0 + Duration::from_millis(500))
+                .is_none()
+        );
     }
 
     #[test]

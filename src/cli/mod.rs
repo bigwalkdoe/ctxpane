@@ -1,7 +1,11 @@
 use clap::{Args, Parser, Subcommand};
 
 #[derive(Debug, Parser)]
-#[command(name = "cw", version, about = "ClipWake - local context daemon for MCP clients")]
+#[command(
+    name = "cw",
+    version,
+    about = "ClipWake - local context daemon for MCP clients"
+)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
@@ -111,7 +115,9 @@ fn socket_path() -> std::path::PathBuf {
     crate::runtime::socket_path().unwrap_or_else(crate::daemon::default_socket_path)
 }
 
-fn open_daemon_store(config: &crate::config::Config) -> anyhow::Result<crate::store::sqlite::SqliteStore> {
+fn open_daemon_store(
+    config: &crate::config::Config,
+) -> anyhow::Result<crate::store::sqlite::SqliteStore> {
     match config.storage.mode {
         crate::config::StorageMode::Memory => crate::store::sqlite::SqliteStore::open_memory(),
         crate::config::StorageMode::EphemeralSqlite => {
