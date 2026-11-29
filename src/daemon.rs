@@ -83,21 +83,21 @@ impl DaemonState {
                     && let Some(c) = ev.content.clone()
                 {
                     let re_br = regex::Regex::new(r"(?i)<br\s*/?>").unwrap();
-                        let s = re_br.replace_all(&c, "\n").to_string();
-                        let re_block = regex::Regex::new(r"(?i)</(p|div|li|h[1-6])>").unwrap();
-                        let s = re_block.replace_all(&s, "\n").to_string();
-                        let re = regex::Regex::new(r"<[^>]+>").unwrap();
-                        let s = re.replace_all(&s, "").to_string();
-                        // basic entity decode
-                        let s = s
-                            .replace("&amp;", "&")
-                            .replace("&lt;", "<")
-                            .replace("&gt;", ">")
-                            .replace("&quot;", "\"")
-                            .replace("&#39;", "'");
-                        ev.content = Some(s);
-                        ev.mime_type = "text/plain".to_string();
-                    }
+                    let s = re_br.replace_all(&c, "\n").to_string();
+                    let re_block = regex::Regex::new(r"(?i)</(p|div|li|h[1-6])>").unwrap();
+                    let s = re_block.replace_all(&s, "\n").to_string();
+                    let re = regex::Regex::new(r"<[^>]+>").unwrap();
+                    let s = re.replace_all(&s, "").to_string();
+                    // basic entity decode
+                    let s = s
+                        .replace("&amp;", "&")
+                        .replace("&lt;", "<")
+                        .replace("&gt;", ">")
+                        .replace("&quot;", "\"")
+                        .replace("&#39;", "'");
+                    ev.content = Some(s);
+                    ev.mime_type = "text/plain".to_string();
+                }
                 let pipeline = PrivacyPipeline::new(&self.config);
                 match pipeline.evaluate_clipboard(&ev) {
                     crate::privacy::PrivacyDecision::Allow(text)
