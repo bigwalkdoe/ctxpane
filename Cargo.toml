@@ -5,7 +5,6 @@ edition = "2024"
 description = "Local-first Linux daemon that captures clipboard, window-focus, and scratchpad context for MCP clients"
 readme = "README.md"
 repository = "https://github.com/bigwalkdoe/ctxpane"
-homepage = "https://github.com/bigwalkdoe/ctxpane"
 license = "MIT"
 keywords = ["clipboard", "mcp", "linux", "kde", "context"]
 categories = ["command-line-utilities", "development-tools"]
