@@ -1,8 +1,8 @@
-# ClipWake M3 launchd Service Template Design
+# CtxPane M3 launchd Service Template Design
 
 ## Intent
 
-Complete the Milestone 3 "service templates" requirement by adding a macOS LaunchAgent template for ClipWake, parallel to the existing Linux systemd user service. This is a Linux-verifiable template/docs/tests slice; macOS runtime behavior is not verified in this environment.
+Complete the Milestone 3 "service templates" requirement by adding a macOS LaunchAgent template for CtxPane, parallel to the existing Linux systemd user service. This is a Linux-verifiable template/docs/tests slice; macOS runtime behavior is not verified in this environment.
 
 ## Goals
 
@@ -28,7 +28,7 @@ Complete the Milestone 3 "service templates" requirement by adding a macOS Launc
 
 ### 1. Static template + docs + smoke tests (chosen)
 
-- Add `contrib/launchd/io.clipwake.daemon.plist` with `Label`, `ProgramArguments` (`cw daemon`), `RunAtLoad`, `KeepAlive`, `ProcessType`, log paths, and `RUST_LOG`.
+- Add `contrib/launchd/io.ctxpane.daemon.plist` with `Label`, `ProgramArguments` (`cw daemon`), `RunAtLoad`, `KeepAlive`, `ProcessType`, log paths, and `RUST_LOG`.
 - Add `docs/macos-service.md` mirroring `docs/linux-service.md` structure: install, edit path, load/start, verify, logs, security notes.
 - Add `tests/service_unit.rs`-style smoke tests (new `tests/macos_service.rs` or extend service tests) checking plist contains required keys/values.
 - **Tradeoff:** no runtime proof on macOS. **Payoff:** completes M3 template requirement with low risk and Linux-verifiable tests.
@@ -47,33 +47,33 @@ Complete the Milestone 3 "service templates" requirement by adding a macOS Launc
 
 ### Files
 
-- Create: `contrib/launchd/io.clipwake.daemon.plist`
+- Create: `contrib/launchd/io.ctxpane.daemon.plist`
 - Create: `docs/macos-service.md`
 - Create: `tests/macos_service.rs`
 - Modify: `README.md` (add macOS Service section and docs link)
 
 ### Plist template
 
-- `Label`: `io.clipwake.daemon`
+- `Label`: `io.ctxpane.daemon`
 - `ProgramArguments`: absolute placeholder path to `cw` plus `daemon`; docs instruct user to edit.
 - `RunAtLoad`: `true`
 - `KeepAlive`: `true` (simple restart behavior; document)
 - `ProcessType`: `Background`
 - `EnvironmentVariables`: `RUST_LOG=info`
-- `StandardOutPath` / `StandardErrorPath`: `~/Library/Logs/clipwake.log` and `~/Library/Logs/clipwake.err.log` paths documented as editable (use absolute paths in plist; docs explain).
+- `StandardOutPath` / `StandardErrorPath`: `~/Library/Logs/ctxpane.log` and `~/Library/Logs/ctxpane.err.log` paths documented as editable (use absolute paths in plist; docs explain).
 
 ### Docs
 
 `docs/macos-service.md` will cover:
 - Copy plist to `~/Library/LaunchAgents/`.
 - Edit `ProgramArguments` binary path.
-- `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.clipwake.daemon.plist` / `launchctl enable`/`kickstart` or legacy `load -w` note; prefer modern commands with a note.
-- Verify with `launchctl print gui/$(id -u)/io.clipwake.daemon` and `cw status`.
+- `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.ctxpane.daemon.plist` / `launchctl enable`/`kickstart` or legacy `load -w` note; prefer modern commands with a note.
+- Verify with `launchctl print gui/$(id -u)/io.ctxpane.daemon` and `cw status`.
 - Logs and security notes: runs as user, local-only socket `0600` under runtime dir, avoid system LaunchDaemon.
 
 ### Tests
 
-Smoke tests assert plist exists and contains required keys/strings (`Label`, `io.clipwake.daemon`, `ProgramArguments`, `cw`, `daemon`, `RunAtLoad`, `KeepAlive`). README/docs presence can be covered by simple file assertions where useful.
+Smoke tests assert plist exists and contains required keys/strings (`Label`, `io.ctxpane.daemon`, `ProgramArguments`, `cw`, `daemon`, `RunAtLoad`, `KeepAlive`). README/docs presence can be covered by simple file assertions where useful.
 
 ## Risks
 

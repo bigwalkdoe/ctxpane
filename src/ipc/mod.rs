@@ -29,6 +29,9 @@ pub enum IpcRequest {
     GetClipboardItem {
         id: String,
     },
+    GetClipboardImageBytes {
+        id: String,
+    },
     SearchContext {
         query: String,
         source_type: crate::model::SourceType,
@@ -37,13 +40,14 @@ pub enum IpcRequest {
     WriteScratchpad {
         name: String,
         content: String,
+        mode: String,
     },
     GetScratchpad {
         name: String,
     },
     ListScratchpads,
     Now,
-    /// Test-only event injection; gated by CLIPWAKE_ALLOW_TEST_INJECT=1.
+    /// Test-only event injection; gated by CTXPANE_ALLOW_TEST_INJECT=1.
     InjectTestClipboard {
         source_app: String,
         window_title: String,

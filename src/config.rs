@@ -35,6 +35,7 @@ pub enum RedactionAction {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct StorageConfig {
     #[serde(default = "default_storage_mode")]
     pub mode: StorageMode,
@@ -44,9 +45,12 @@ pub struct StorageConfig {
     pub max_clipboard_items: usize,
     #[serde(default = "default_max_item_bytes")]
     pub max_item_bytes: usize,
+    #[serde(default = "default_eviction_interval_seconds")]
+    pub eviction_interval_seconds: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct PrivacyConfig {
     #[serde(default = "default_true")]
     pub redact_secrets: bool,
@@ -59,6 +63,7 @@ pub struct PrivacyConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct WindowTrackerConfig {
     #[serde(default = "default_true")]
     pub enabled: bool,
@@ -69,6 +74,7 @@ pub struct WindowTrackerConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct ScratchpadConfig {
     #[serde(default = "default_scratchpad_directory")]
     pub directory: String,
@@ -77,6 +83,7 @@ pub struct ScratchpadConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(deny_unknown_fields)]
 pub struct Config {
     #[serde(default)]
     pub storage: StorageConfig,
@@ -95,6 +102,7 @@ impl Default for StorageConfig {
             ttl_minutes: default_ttl_minutes(),
             max_clipboard_items: default_max_clipboard_items(),
             max_item_bytes: default_max_item_bytes(),
+            eviction_interval_seconds: default_eviction_interval_seconds(),
         }
     }
 }
@@ -161,6 +169,9 @@ fn default_max_clipboard_items() -> usize {
 fn default_max_item_bytes() -> usize {
     524_288
 }
+fn default_eviction_interval_seconds() -> u64 {
+    60
+}
 fn default_true() -> bool {
     true
 }
@@ -182,7 +193,7 @@ fn default_max_trail_length() -> usize {
     25
 }
 fn default_scratchpad_directory() -> String {
-    "~/.local/share/clipwake/scratchpads".to_string()
+    "~/.local/share/ctxpane/scratchpads".to_string()
 }
 fn default_auto_expire_hours() -> u64 {
     24

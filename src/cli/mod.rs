@@ -4,7 +4,7 @@ use clap::{Args, Parser, Subcommand};
 #[command(
     name = "cw",
     version,
-    about = "ClipWake - local context daemon for MCP clients"
+    about = "CtxPane - local context daemon for MCP clients"
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -14,7 +14,11 @@ pub struct Cli {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Start the background indexing daemon
-    Daemon,
+    Daemon {
+        /// Keep all data in memory only (no disk writes)
+        #[arg(long)]
+        ephemeral: bool,
+    },
     /// Run the stdio MCP bridge connected to the local daemon store
     Mcp,
     /// Print active store stats and current context summary
@@ -55,7 +59,7 @@ pub struct ClearArgs {
 
 pub async fn run(cli: Cli) -> anyhow::Result<()> {
     match cli.command {
-        Command::Daemon => run_daemon().await,
+        Command::Daemon { ephemeral } => run_daemon(ephemeral).await,
         Command::Mcp => crate::mcp::run_stdio(socket_path()).await,
         Command::Status => run_status().await,
         Command::Pad(PadArgs { command }) => match command {
@@ -65,8 +69,11 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
     }
 }
 
-async fn run_daemon() -> anyhow::Result<()> {
-    let config = crate::config::Config::load(crate::runtime::default_config_path())?;
+async fn run_daemon(ephemeral: bool) -> anyhow::Result<()> {
+    let mut config = crate::config::Config::load(crate::runtime::default_config_path())?;
+    if ephemeral {
+        config.storage.mode = crate::config::StorageMode::Memory;
+    }
     let socket = socket_path();
     let store = open_daemon_store(&config)?;
     let daemon = crate::daemon::Daemon::new(config, store, socket);
@@ -109,7 +116,7 @@ async fn run_clear(args: ClearArgs) -> anyhow::Result<()> {
 }
 
 fn socket_path() -> std::path::PathBuf {
-    if let Ok(p) = std::env::var("CLIPWAKE_SOCKET") {
+    if let Ok(p) = std::env::var("CTXPANE_SOCKET") {
         return std::path::PathBuf::from(p);
     }
     crate::runtime::socket_path().unwrap_or_else(crate::daemon::default_socket_path)
@@ -123,7 +130,7 @@ fn open_daemon_store(
         crate::config::StorageMode::EphemeralSqlite => {
             let dir = crate::runtime::data_dir().ok_or_else(|| anyhow::anyhow!("no data dir"))?;
             std::fs::create_dir_all(&dir)?;
-            crate::store::sqlite::SqliteStore::open_path(&dir.join("clipwake.db"))
+            crate::store::sqlite::SqliteStore::open_path(&dir.join("ctxpane.db"))
         }
     }
 }
@@ -153,14 +160,9 @@ fn is_valid_pad_name(name: &str) -> bool {
 }
 
 fn scratchpad_dir() -> anyhow::Result<std::path::PathBuf> {
-    if let Ok(dir) = std::env::var("CLIPWAKE_SCRATCHPAD_DIR") {
+    if let Ok(dir) = std::env::var("CTXPANE_SCRATCHPAD_DIR") {
         return Ok(std::path::PathBuf::from(dir));
     }
     let cfg = crate::config::Config::load(crate::runtime::default_config_path())?;
-    let dir = cfg.scratchpad.directory;
-    if let Some(stripped) = dir.strip_prefix("~/") {
-        let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-        return Ok(std::path::PathBuf::from(home).join(stripped));
-    }
-    Ok(std::path::PathBuf::from(dir))
+    Ok(crate::runtime::expand_tilde(&cfg.scratchpad.directory))
 }

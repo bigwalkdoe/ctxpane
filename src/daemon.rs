@@ -5,7 +5,10 @@ use crate::privacy::PrivacyPipeline;
 use crate::store::sqlite::SqliteStore;
 use anyhow::Result;
 use std::path::PathBuf;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use base64::Engine as _;
 
 pub struct DaemonState {
     pub store: SqliteStore,
@@ -13,6 +16,7 @@ pub struct DaemonState {
     pub capabilities: Mutex<AdapterCapabilities>,
     pub current_window: Mutex<Option<WindowEvent>>,
     pub latest_clipboard: Mutex<Option<ClipboardItem>>,
+    pub image_cache: Mutex<HashMap<String, (Vec<u8>, Instant)>>,
 }
 
 impl DaemonState {
@@ -27,6 +31,7 @@ impl DaemonState {
             capabilities: Mutex::new(capabilities),
             current_window: Mutex::new(None),
             latest_clipboard: Mutex::new(None),
+            image_cache: Mutex::new(HashMap::new()),
         }
     }
 
@@ -54,16 +59,47 @@ impl DaemonState {
         Ok(())
     }
 
+    pub fn cached_image_base64(&self, id: &str) -> Option<String> {
+        let mut cache = self.image_cache.lock().unwrap();
+        if let Some((bytes, when)) = cache.get(id) {
+            if when.elapsed() <= Duration::from_secs(15 * 60) {
+                return Some(base64::engine::general_purpose::STANDARD.encode(bytes));
+            }
+            cache.remove(id);
+        }
+        None
+    }
+
     pub fn ingest_event(&self, event: AdapterEvent) {
         match event {
             AdapterEvent::Clipboard(ev) => {
+                // Honor concealed clipboard markers.
+                if ev.concealed {
+                    return;
+                }
+                // Sanitize HTML payloads to plain text.
+                let mut ev = ev;
+                if ev.mime_type == "text/html" {
+                    if let Some(c) = ev.content.clone() {
+                        let re_br = regex::Regex::new(r"(?i)<br\s*/?>").unwrap();
+                        let s = re_br.replace_all(&c, "\n").to_string();
+                        let re_block = regex::Regex::new(r"(?i)</(p|div|li|h[1-6])>").unwrap();
+                        let s = re_block.replace_all(&s, "\n").to_string();
+                        let re = regex::Regex::new(r"<[^>]+>").unwrap();
+                        let s = re.replace_all(&s, "").to_string();
+                        // basic entity decode
+                        let s = s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'");
+                        ev.content = Some(s);
+                        ev.mime_type = "text/plain".to_string();
+                    }
+                }
                 let pipeline = PrivacyPipeline::new(&self.config);
                 match pipeline.evaluate_clipboard(&ev) {
                     crate::privacy::PrivacyDecision::Allow(text)
                     | crate::privacy::PrivacyDecision::Redact(text) => {
                         let mut item =
                             ClipboardItem::new_text(&ev.source_app, &ev.window_title, &text);
-                        item.mime_type = ev.mime_type;
+                        item.mime_type = ev.mime_type.clone();
                         if crate::privacy::dedupe::exceeds_max_item_bytes(
                             &text,
                             self.config.storage.max_item_bytes,
@@ -74,19 +110,32 @@ impl DaemonState {
                         let _ = self
                             .store
                             .enforce_retention(chrono::Utc::now(), &self.config);
+                        if ev.mime_type.starts_with("image/")
+                            && let Some(text) = ev.content.clone() {
+                                if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(text.trim()) {
+                                    self.image_cache.lock().unwrap().insert(item.id.clone(), (bytes, Instant::now()));
+                                }
+                            }
                         *self.latest_clipboard.lock().unwrap() = Some(item);
                     }
                     crate::privacy::PrivacyDecision::Drop(_) => {}
                 }
             }
             AdapterEvent::Focus(fev) => {
+                let now = chrono::Utc::now();
+                // finalize duration of the previously focused window
+                if let Some(prev) = self.current_window.lock().unwrap().clone() {
+                    let dur = (now - prev.focused_at).num_seconds().max(0);
+                    let _ = self.store.update_window_duration(&prev.id, dur);
+                }
+                let title = sanitize_window_title(&fev.window_title);
                 let we = WindowEvent {
                     id: ulid::Ulid::new().to_string(),
-                    focused_at: chrono::Utc::now(),
+                    focused_at: now,
                     duration_sec: 0,
                     app_name: fev.app_name,
                     app_id: fev.app_id,
-                    window_title: fev.window_title,
+                    window_title: title,
                 };
                 let _ = self.store.insert_window_event(&we);
                 let _ = self
@@ -112,7 +161,22 @@ impl Daemon {
     }
 
     pub async fn run(&self) -> Result<()> {
-        self.run_with_shutdown(tokio::signal::ctrl_c()).await
+        #[cfg(unix)]
+        {
+            use tokio::signal::unix::{SignalKind, signal};
+            let mut term = signal(SignalKind::terminate())?;
+            self.run_with_shutdown(async move {
+                tokio::select! {
+                    r = tokio::signal::ctrl_c() => r,
+                    _ = term.recv() => Ok(()),
+                }
+            })
+            .await
+        }
+        #[cfg(not(unix))]
+        {
+            self.run_with_shutdown(tokio::signal::ctrl_c()).await
+        }
     }
 
     pub async fn run_with_shutdown<F>(&self, shutdown: F) -> Result<()>
@@ -125,15 +189,24 @@ impl Daemon {
         if self.socket.exists() {
             let _ = std::fs::remove_file(&self.socket);
         }
+        let state = self.state.clone();
+        let interval_secs = state.config.storage.eviction_interval_seconds.max(1);
+        let _evict = tokio::spawn(async move {
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+            loop {
+                interval.tick().await;
+                let _ = state.store.enforce_retention(chrono::Utc::now(), &state.config);
+            }
+        });
         crate::ipc::server::serve(self.state.clone(), &self.socket, shutdown).await
     }
 }
 
 pub fn default_socket_path() -> PathBuf {
     if let Ok(dir) = std::env::var("XDG_RUNTIME_DIR") {
-        return PathBuf::from(dir).join("clipwake.sock");
+        return PathBuf::from(dir).join("ctxpane.sock");
     }
-    std::env::temp_dir().join("clipwake.sock")
+    std::env::temp_dir().join("ctxpane.sock")
 }
 
 fn current_env_pairs() -> Vec<(&'static str, String)> {
@@ -147,4 +220,13 @@ fn current_env_pairs() -> Vec<(&'static str, String)> {
     .into_iter()
     .filter_map(|k| std::env::var(k).ok().map(|v| (k, v)))
     .collect()
+}
+
+fn sanitize_window_title(title: &str) -> String {
+    if title.contains("://") {
+        if let Some(idx) = title.find('?') {
+            return title[..idx].to_string();
+        }
+    }
+    title.to_string()
 }

@@ -1,14 +1,14 @@
-# ClipWake M3 Linux Polish Implementation Plan
+# CtxPane M3 Linux Polish Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add Linux service/install polish for ClipWake: systemd user service, packaging/release metadata, and basic hardening/docs.
+**Goal:** Add Linux service/install polish for CtxPane: systemd user service, packaging/release metadata, and basic hardening/docs.
 
-**Architecture:** Keep the single-binary Rust daemon/CLI architecture. Add a systemd `--user` unit under `contrib/systemd/user/clipwake.service`, document installation/operation, and apply small release/hardening improvements without changing runtime behavior.
+**Architecture:** Keep the single-binary Rust daemon/CLI architecture. Add a systemd `--user` unit under `contrib/systemd/user/ctxpane.service`, document installation/operation, and apply small release/hardening improvements without changing runtime behavior.
 
 **Tech Stack:** Rust (Cargo), systemd user units, Markdown docs.
 
-**Spec:** `docs/superpowers/specs/2026-11-29-clipwake-design.md` (Milestone 3 - Cross-platform & polish; this plan implements the Linux polish subset: service templates, packaging/release polish, docs, hardening).
+**Spec:** `docs/superpowers/specs/2026-11-29-ctxpane-design.md` (Milestone 3 - Cross-platform & polish; this plan implements the Linux polish subset: service templates, packaging/release polish, docs, hardening).
 
 ## Global Constraints
 
@@ -21,7 +21,7 @@
 ## Review Focus
 
 - **Systemd unit uses user runtime paths correctly** - unit should run `cw daemon` and not assume root/system paths.
-- **Service hardening directives do not break XDG runtime/socket access** - sandboxing must allow `$XDG_RUNTIME_DIR/clipwake.sock` and configured data dirs.
+- **Service hardening directives do not break XDG runtime/socket access** - sandboxing must allow `$XDG_RUNTIME_DIR/ctxpane.sock` and configured data dirs.
 - **Docs match actual CLI behavior** - no claims of auto-start or unsupported platforms.
 - **Release profile changes do not affect debug/test behavior unexpectedly** - only `[profile.release]`.
 - **Socket/runtime permissions remain private** - no relaxation of 0600/0700 expectations.
@@ -31,7 +31,7 @@
 ### Task 1: Add systemd user service and install docs
 
 **Files:**
-- Create: `contrib/systemd/user/clipwake.service`
+- Create: `contrib/systemd/user/ctxpane.service`
 - Modify: `README.md`
 - Create: `docs/linux-service.md`
 - Test: `tests/cli_smoke.rs` (or new doc/unit smoke test file)
@@ -41,7 +41,7 @@
 
 - [ ] **Step 1: Write failing test**
 
-Add a test that asserts `contrib/systemd/user/clipwake.service` exists and contains `ExecStart=` with `cw daemon` and `WantedBy=default.target`.
+Add a test that asserts `contrib/systemd/user/ctxpane.service` exists and contains `ExecStart=` with `cw daemon` and `WantedBy=default.target`.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -62,7 +62,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add contrib/systemd/user/clipwake.service docs/linux-service.md README.md tests/service_unit.rs
+git add contrib/systemd/user/ctxpane.service docs/linux-service.md README.md tests/service_unit.rs
 git commit -m "feat: add systemd user service template"
 ```
 
@@ -113,7 +113,7 @@ git commit -m "chore: add release and packaging polish"
 ### Task 3: Hardening and docs verification
 
 **Files:**
-- Modify: `contrib/systemd/user/clipwake.service`
+- Modify: `contrib/systemd/user/ctxpane.service`
 - Modify: `docs/linux-service.md`
 - Modify: `README.md`
 - Test: `tests/service_unit.rs`
@@ -142,6 +142,6 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add contrib/systemd/user/clipwake.service docs/linux-service.md README.md tests/service_unit.rs
+git add contrib/systemd/user/ctxpane.service docs/linux-service.md README.md tests/service_unit.rs
 git commit -m "docs: harden linux service deployment"
 ```

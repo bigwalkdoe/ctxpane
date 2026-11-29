@@ -28,6 +28,11 @@ impl SqliteStore {
         }
         let conn =
             Connection::open(path).with_context(|| format!("open sqlite {}", path.display()))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+        }
         conn.pragma_update(None, "journal_mode", "WAL").ok();
         let store = Self {
             conn: Mutex::new(conn),
@@ -243,6 +248,15 @@ impl SqliteStore {
 
     pub fn current_window(&self) -> Result<Option<WindowEvent>> {
         Ok(self.recent_windows(1)?.into_iter().next())
+    }
+
+    pub fn update_window_duration(&self, id: &str, duration_sec: i64) -> Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE window_events SET duration_sec = ?1 WHERE id = ?2",
+            params![duration_sec, id],
+        )?;
+        Ok(())
     }
 
     pub fn upsert_scratchpad(&self, pad: &Scratchpad) -> Result<()> {

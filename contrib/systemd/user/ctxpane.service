@@ -1,5 +1,5 @@
 [Unit]
-Description=ClipWake local context daemon
+Description=CtxPane local context daemon
 After=default.target
 
 [Service]

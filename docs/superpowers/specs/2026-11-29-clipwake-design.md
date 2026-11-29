@@ -1,10 +1,10 @@
-# ClipWake Design
+# CtxPane Design
 
 ## Intent and why
 
-ClipWake (`clipwake` / `cw`) is a local-first background daemon that passively captures recent working context - clipboard history, active window/focus transitions, and temporary scratchpads - and exposes it to MCP-compatible AI clients (Claude Desktop, Cursor, OpenCode, local CLI agents) through standard MCP resources and tools.
+CtxPane (`ctxpane` / `cw`) is a local-first background daemon that passively captures recent working context - clipboard history, active window/focus transitions, and temporary scratchpads - and exposes it to MCP-compatible AI clients (Claude Desktop, Cursor, OpenCode, local CLI agents) through standard MCP resources and tools.
 
-The problem: agents working locally need context scattered across terminals, browsers, editors, and notes. Today users manually copy, switch windows, and paste. ClipWake removes that friction by making recent local context queryable without manual transfer.
+The problem: agents working locally need context scattered across terminals, browsers, editors, and notes. Today users manually copy, switch windows, and paste. CtxPane removes that friction by making recent local context queryable without manual transfer.
 
 ## Goals
 
@@ -21,11 +21,11 @@ The problem: agents working locally need context scattered across terminals, bro
 
 ## Constraints
 
-- **Local-only transport:** MCP stdio bridge spawned by host; daemon IPC over user-owned Unix domain socket (`$XDG_RUNTIME_DIR/clipwake.sock`, mode `0600`).
+- **Local-only transport:** MCP stdio bridge spawned by host; daemon IPC over user-owned Unix domain socket (`$XDG_RUNTIME_DIR/ctxpane.sock`, mode `0600`).
 - **Retention:** default 4 hours or 100 clipboard items, FIFO/TTL eviction; optional `--ephemeral` keeps SQLite in `:memory:` with zero disk writes.
 - **Privacy:** never index denylisted apps, concealed clipboard types, or detected secrets (drop or mask per config).
 - **Milestone 1 Linux priority:** KDE Plasma first; other Linux compositors/environments best-effort.
-- **Stack (as specified):** Rust single static binary (`clipwake` and `cw` entrypoints), `rmcp` for MCP, `rusqlite` bundled with FTS5, `tokio` async IPC/runtime.
+- **Stack (as specified):** Rust single static binary (`ctxpane` and `cw` entrypoints), `rmcp` for MCP, `rusqlite` bundled with FTS5, `tokio` async IPC/runtime.
 
 ## Approaches
 
@@ -78,7 +78,7 @@ The problem: agents working locally need context scattered across terminals, bro
 ### Process / IPC shape
 
 - **`cw daemon`** starts the long-running indexing daemon. It owns OS listeners, privacy pipeline, SQLite store, retention/eviction, and the UDS IPC server.
-- **`cw mcp`** runs the stdio MCP server expected by MCP hosts. It is a thin bridge that connects to the daemon over `$XDG_RUNTIME_DIR/clipwake.sock`, translates MCP resource/tool requests into daemon IPC requests, and returns MCP responses.
+- **`cw mcp`** runs the stdio MCP server expected by MCP hosts. It is a thin bridge that connects to the daemon over `$XDG_RUNTIME_DIR/ctxpane.sock`, translates MCP resource/tool requests into daemon IPC requests, and returns MCP responses.
 - **CLI commands** (`status`, `pad push`, `clear`) communicate with the daemon over the same UDS IPC. If the daemon is not running, commands return a clear error indicating the daemon must be started; they do not silently spawn a background daemon unless explicitly added later.
 - **Rationale:** this matches the spec, keeps MCP host lifecycle simple (stdio process), and keeps the privileged/indexing state in one daemon process.
 
@@ -130,7 +130,7 @@ Data model:
 
 ### 4.3 Ephemeral Scratchpads
 
-- Watches `~/.local/share/clipwake/scratchpads/*.md` via filesystem notifications (inotify/FSEvents/ReadDirectoryChangesW per platform).
+- Watches `~/.local/share/ctxpane/scratchpads/*.md` via filesystem notifications (inotify/FSEvents/ReadDirectoryChangesW per platform).
 - Exposes scratchpads through MCP resources/tools and CLI.
 - `cw pad push <name>` reads stdin and writes/replaces a named scratchpad file; daemon watcher indexes the update.
 - Scratchpads auto-expire by `auto_expire_hours` (default 24). Expiry removes index entries and may optionally remove expired files; initial implementation removes index entries and leaves files unless configured otherwise - **builder call, document in code/config**.
@@ -183,10 +183,10 @@ Capability reporting: daemon exposes adapter capabilities in status/diagnostics 
 
 ### Resources
 
-- `clipwake://now` - synthesized JSON: current active window, previous 3 focused windows, latest clipboard entry, active scratchpad names.
-- `clipwake://clipboard/recent` - last 10 clipboard items. Text content truncated to 2000 chars; image items return metadata only (no inline bytes), with `bytes_available`. Includes full IDs.
-- `clipwake://windows/trail` - last 15 window focus transitions with timestamps and durations.
-- `clipwake://scratchpad/{name}` - full UTF-8 content of a specific scratchpad.
+- `ctxpane://now` - synthesized JSON: current active window, previous 3 focused windows, latest clipboard entry, active scratchpad names.
+- `ctxpane://clipboard/recent` - last 10 clipboard items. Text content truncated to 2000 chars; image items return metadata only (no inline bytes), with `bytes_available`. Includes full IDs.
+- `ctxpane://windows/trail` - last 15 window focus transitions with timestamps and durations.
+- `ctxpane://scratchpad/{name}` - full UTF-8 content of a specific scratchpad.
 
 ### Tools
 
@@ -208,11 +208,11 @@ Capability reporting: daemon exposes adapter capabilities in status/diagnostics 
 - `cw pad push <name>` - read stdin, write/replace named scratchpad.
 - `cw clear [--clipboard|--windows|--scratchpads]` - purge selected scope.
 
-`clipwake` and `cw` are entrypoints to the same binary.
+`ctxpane` and `cw` are entrypoints to the same binary.
 
 ## Configuration
 
-Default path: `~/.config/clipwake/config.toml`.
+Default path: `~/.config/ctxpane/config.toml`.
 
 ```toml
 [storage]
@@ -238,7 +238,7 @@ min_focus_duration_ms = 1500
 max_trail_length = 25
 
 [scratchpad]
-directory = "~/.local/share/clipwake/scratchpads"
+directory = "~/.local/share/ctxpane/scratchpads"
 auto_expire_hours = 24
 ```
 
@@ -267,7 +267,7 @@ Config behavior:
 ## Milestones
 
 ### Milestone 1 - Core Daemon & CLI (Linux KDE-first)
-- Rust workspace/binary skeleton (`clipwake`, `cw`).
+- Rust workspace/binary skeleton (`ctxpane`, `cw`).
 - Config loading, runtime dirs, logging.
 - SQLite store (WAL + memory), FTS5, retention/eviction.
 - Privacy pipeline: denylist, concealed markers where available, secret redaction, dedupe.
@@ -278,7 +278,7 @@ Config behavior:
 
 ### Milestone 2 - MCP Bridge
 - `cw mcp` stdio server over UDS.
-- Resources: `clipwake://now`, `clipwake://clipboard/recent`, `clipwake://windows/trail`, `clipwake://scratchpad/{name}`.
+- Resources: `ctxpane://now`, `ctxpane://clipboard/recent`, `ctxpane://windows/trail`, `ctxpane://scratchpad/{name}`.
 - Tools: `search_context`, `get_clipboard_item`, `write_scratchpad`, `clear_context`.
 - MCP integration tests and example host config snippets.
 

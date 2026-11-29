@@ -41,6 +41,8 @@ pub struct WriteScratchpadArgs {
     pub name: String,
     /// Scratchpad content.
     pub content: String,
+    /// Write mode: replace (default) or append.
+    pub mode: Option<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -88,7 +90,7 @@ fn resource_text(uri: &str, text: String) -> ReadResourceResult {
 #[tool_router]
 impl ClipwakeMcp {
     #[tool(
-        description = "Search recent ClipWake context across clipboard, windows, and scratchpads."
+        description = "Search recent CtxPane context across clipboard, windows, and scratchpads."
     )]
     async fn search_context(
         &self,
@@ -124,11 +126,19 @@ impl ClipwakeMcp {
                 if item.mime_type.starts_with("image/")
                     && let serde_json::Value::Object(ref mut m) = obj
                 {
+                    let cached = crate::ipc::client::get_clipboard_image_bytes(self.socket(), &args.id)
+                        .await
+                        .ok()
+                        .flatten();
+                    let available = cached.is_some();
                     m.insert(
                         "bytes_available".to_string(),
-                        serde_json::Value::Bool(false),
+                        serde_json::Value::Bool(available),
                     );
-                    m.insert("image_base64".to_string(), serde_json::Value::Null);
+                    m.insert(
+                        "image_base64".to_string(),
+                        cached.map(serde_json::Value::String).unwrap_or(serde_json::Value::Null),
+                    );
                 }
                 obj
             }
@@ -144,7 +154,8 @@ impl ClipwakeMcp {
         &self,
         Parameters(args): Parameters<WriteScratchpadArgs>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
-        let res = crate::ipc::client::write_scratchpad(self.socket(), &args.name, &args.content)
+        let mode = args.mode.as_deref().unwrap_or("replace");
+        let res = crate::ipc::client::write_scratchpad(self.socket(), &args.name, &args.content, mode)
             .await
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
         let text = serde_json::to_string_pretty(&res)
@@ -152,7 +163,7 @@ impl ClipwakeMcp {
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
-    #[tool(description = "Clear ClipWake context. scope: all, clipboard, windows, or scratchpads.")]
+    #[tool(description = "Clear CtxPane context. scope: all, clipboard, windows, or scratchpads.")]
     async fn clear_context(
         &self,
         Parameters(args): Parameters<ClearContextArgs>,
@@ -178,7 +189,7 @@ impl ServerHandler for ClipwakeMcp {
                 .build(),
         )
         .with_instructions(
-            "ClipWake MCP bridge - search and manage recent local clipboard, window, and scratchpad context.",
+            "CtxPane MCP bridge - search and manage recent local clipboard, window, and scratchpad context.",
         )
     }
 
@@ -188,13 +199,13 @@ impl ServerHandler for ClipwakeMcp {
         _context: rmcp::service::RequestContext<RoleServer>,
     ) -> std::result::Result<ListResourcesResult, ErrorData> {
         let mut resources = vec![
-            Resource::new("clipwake://now", "now")
-                .with_description("Current ClipWake context snapshot")
+            Resource::new("ctxpane://now", "now")
+                .with_description("Current CtxPane context snapshot")
                 .with_mime_type("application/json"),
-            Resource::new("clipwake://clipboard/recent", "clipboard_recent")
+            Resource::new("ctxpane://clipboard/recent", "clipboard_recent")
                 .with_description("Recent clipboard items")
                 .with_mime_type("application/json"),
-            Resource::new("clipwake://windows/trail", "windows_trail")
+            Resource::new("ctxpane://windows/trail", "windows_trail")
                 .with_description("Recent window focus trail")
                 .with_mime_type("application/json"),
         ];
@@ -202,10 +213,10 @@ impl ServerHandler for ClipwakeMcp {
             for pad in pads {
                 resources.push(
                     Resource::new(
-                        format!("clipwake://scratchpad/{}", pad.name),
+                        format!("ctxpane://scratchpad/{}", pad.name),
                         pad.name.clone(),
                     )
-                    .with_description("Named ClipWake scratchpad")
+                    .with_description("Named CtxPane scratchpad")
                     .with_mime_type("text/plain"),
                 );
             }
@@ -219,8 +230,8 @@ impl ServerHandler for ClipwakeMcp {
         _context: rmcp::service::RequestContext<RoleServer>,
     ) -> std::result::Result<ListResourceTemplatesResult, ErrorData> {
         Ok(ListResourceTemplatesResult::with_all_items(vec![
-            ResourceTemplate::new("clipwake://scratchpad/{name}", "scratchpad")
-                .with_description("Read a named ClipWake scratchpad")
+            ResourceTemplate::new("ctxpane://scratchpad/{name}", "scratchpad")
+                .with_description("Read a named CtxPane scratchpad")
                 .with_mime_type("text/plain"),
         ]))
     }
@@ -240,20 +251,36 @@ impl ServerHandler for ClipwakeMcp {
 
 async fn read_resource_uri(socket: &std::path::Path, uri: &str) -> Result<ReadResourceResult> {
     match uri {
-        "clipwake://now" => {
-            let now = crate::ipc::client::now(socket).await?;
-            Ok(resource_text(uri, serde_json::to_string_pretty(&now)?))
-        }
-        "clipwake://clipboard/recent" => {
-            let items = crate::ipc::client::recent_clipboard(socket, 25).await?;
+        "ctxpane://clipboard/recent" => {
+            let mut items = crate::ipc::client::recent_clipboard(socket, 10).await?;
+            for item in items.iter_mut() {
+                if let Some(c) = &mut item.content {
+                    if c.len() > 2000 {
+                        c.truncate(2000);
+                    }
+                }
+            }
             Ok(resource_text(uri, serde_json::to_string_pretty(&items)?))
         }
-        "clipwake://windows/trail" => {
+        "ctxpane://now" => {
+            let status = crate::ipc::client::status(socket).await?;
+            let windows = crate::ipc::client::recent_windows(socket, 4).await.unwrap_or_default();
+            let pads = crate::ipc::client::list_scratchpads(socket).await.unwrap_or_default();
+            let now = serde_json::json!({
+                "now": chrono::Utc::now().to_rfc3339(),
+                "current_window": status.current_window,
+                "previous_windows": windows.into_iter().skip(1).take(3).collect::<Vec<_>>(),
+                "latest_clipboard": status.latest_clipboard,
+                "scratchpads": pads.into_iter().map(|p| p.name).collect::<Vec<_>>(),
+            });
+            Ok(resource_text(uri, serde_json::to_string_pretty(&now)?))
+        }
+        "ctxpane://windows/trail" => {
             let items = crate::ipc::client::recent_windows(socket, 25).await?;
             Ok(resource_text(uri, serde_json::to_string_pretty(&items)?))
         }
-        _ if uri.starts_with("clipwake://scratchpad/") => {
-            let name = uri.trim_start_matches("clipwake://scratchpad/");
+        _ if uri.starts_with("ctxpane://scratchpad/") => {
+            let name = uri.trim_start_matches("ctxpane://scratchpad/");
             if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
                 anyhow::bail!("invalid scratchpad name in resource URI: {uri}");
             }
@@ -311,7 +338,7 @@ pub async fn call_write_scratchpad(
     name: &str,
     content: &str,
 ) -> Result<serde_json::Value> {
-    let res = crate::ipc::client::write_scratchpad(socket, name, content).await?;
+    let res = crate::ipc::client::write_scratchpad(socket, name, content, "replace").await?;
     Ok(serde_json::to_value(res)?)
 }
 

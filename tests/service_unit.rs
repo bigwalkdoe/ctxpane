@@ -6,7 +6,7 @@ fn repo_root() -> PathBuf {
 
 #[test]
 fn systemd_user_unit_exists() {
-    let path = repo_root().join("contrib/systemd/user/clipwake.service");
+    let path = repo_root().join("contrib/systemd/user/ctxpane.service");
     let content = std::fs::read_to_string(&path).expect("service unit should exist");
     assert!(content.contains("ExecStart="));
     assert!(content.contains("cw daemon"));
@@ -15,7 +15,7 @@ fn systemd_user_unit_exists() {
 
 #[test]
 fn systemd_user_unit_has_hardening() {
-    let path = repo_root().join("contrib/systemd/user/clipwake.service");
+    let path = repo_root().join("contrib/systemd/user/ctxpane.service");
     let content = std::fs::read_to_string(&path).expect("service unit should exist");
     assert!(content.contains("NoNewPrivileges=yes"));
     assert!(content.contains("PrivateTmp=yes"));
@@ -23,7 +23,7 @@ fn systemd_user_unit_has_hardening() {
 
 #[test]
 fn systemd_user_unit_has_private_umask() {
-    let path = repo_root().join("contrib/systemd/user/clipwake.service");
+    let path = repo_root().join("contrib/systemd/user/ctxpane.service");
     let content = std::fs::read_to_string(&path).expect("service unit should exist");
     assert!(content.contains("UMask=0077"));
 }

@@ -10,7 +10,7 @@ async fn send_request<T: serde::de::DeserializeOwned>(
 ) -> Result<T> {
     let mut stream = UnixStream::connect(socket).await.map_err(|e| {
         anyhow::anyhow!(
-            "clipwake daemon is not running or socket unavailable at {}: {e}. Start it with `cw daemon`.",
+            "ctxpane daemon is not running or socket unavailable at {}: {e}. Start it with `cw daemon`.",
             socket.display()
         )
     })?;
@@ -67,12 +67,14 @@ pub async fn write_scratchpad(
     socket: &Path,
     name: &str,
     content: &str,
+    mode: &str,
 ) -> Result<serde_json::Value> {
     send_request(
         socket,
         &IpcRequest::WriteScratchpad {
             name: name.to_string(),
             content: content.to_string(),
+            mode: mode.to_string(),
         },
     )
     .await
@@ -108,6 +110,13 @@ pub async fn get_clipboard_item(
     id: &str,
 ) -> Result<Option<crate::model::ClipboardItem>> {
     send_request(socket, &IpcRequest::GetClipboardItem { id: id.to_string() }).await
+}
+
+pub async fn get_clipboard_image_bytes(
+    socket: &Path,
+    id: &str,
+) -> Result<Option<String>> {
+    send_request(socket, &IpcRequest::GetClipboardImageBytes { id: id.to_string() }).await
 }
 
 pub async fn search_context(

@@ -1,25 +1,22 @@
 [package]
-name = "clipwake"
+name = "ctxpane"
 version = "0.1.0"
 edition = "2024"
 description = "Local-first Linux daemon that captures clipboard, window-focus, and scratchpad context for MCP clients"
 readme = "README.md"
-repository = "https://github.com/bigwalkdoe/clipwake"
-homepage = "https://github.com/bigwalkdoe/clipwake"
+repository = "https://github.com/bigwalkdoe/ctxpane"
+homepage = "https://github.com/bigwalkdoe/ctxpane"
 license = "MIT"
 keywords = ["clipboard", "mcp", "linux", "kde", "context"]
 categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
-name = "cw"
-path = "src/bin/cw.rs"
-
-[[bin]]
-name = "clipwake"
-path = "src/bin/clipwake.rs"
+name = "ctxpane"
+path = "src/bin/ctxpane.rs"
 
 [dependencies]
 anyhow = "1"
+base64 = "0.22"
 chrono = { version = "0.4", features = ["serde", "clock"] }
 clap = { version = "4", features = ["derive"] }
 directories = "6"

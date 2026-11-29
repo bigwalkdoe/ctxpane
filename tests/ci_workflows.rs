@@ -27,9 +27,9 @@ fn release_workflow_packages_expected_artifacts() {
     assert!(content.contains("tags:"));
     assert!(content.contains("v*"));
     assert!(content.contains("cargo build --release"));
-    assert!(content.contains("clipwake-${{ github.ref_name }}-linux-x86_64.tar.gz"));
+    assert!(content.contains("ctxpane-${{ github.ref_name }}-linux-x86_64.tar.gz"));
     assert!(content.contains("sha256sum"));
     assert!(content.contains("softprops/action-gh-release"));
     assert!(content.contains("cw"));
-    assert!(content.contains("clipwake"));
+    assert!(content.contains("ctxpane"));
 }

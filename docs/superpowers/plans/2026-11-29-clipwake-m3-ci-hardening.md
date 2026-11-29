@@ -1,4 +1,4 @@
-# ClipWake M3 CI, Release, and Hardening Implementation Plan
+# CtxPane M3 CI, Release, and Hardening Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,22 +8,22 @@
 
 **Tech Stack:** Rust/Cargo, GitHub Actions YAML, systemd user unit, Markdown docs.
 
-**Spec:** `docs/superpowers/specs/2026-11-29-clipwake-m3-ci-hardening-design.md`
+**Spec:** `docs/superpowers/specs/2026-11-29-ctxpane-m3-ci-hardening-design.md`
 
 ## Global Constraints
 
 - Local-only: no telemetry, no cloud sync, no remote endpoints.
-- UDS IPC is user-owned `0600`, located under `$XDG_RUNTIME_DIR/clipwake.sock` (or `CLIPWAKE_SOCKET` override).
+- UDS IPC is user-owned `0600`, located under `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET` override).
 - No daemon auto-start by implicit CLI behavior; service management is explicit.
-- Systemd hardening must not break access to `$XDG_RUNTIME_DIR`, `~/.config/clipwake`, or `~/.local/share/clipwake`.
+- Systemd hardening must not break access to `$XDG_RUNTIME_DIR`, `~/.config/ctxpane`, or `~/.local/share/ctxpane`.
 - KDE Plasma-first Linux behavior remains; no macOS/Windows adapters or `launchd` in this slice.
 - Verification in this environment: `cargo test -q` must pass; `cargo fmt`/`cargo clippy` may be unavailable locally but CI must run them.
 
 ## Review Focus
 
 - **CI workflow missing Rust components** - a push/PR run should install `rustfmt` and `clippy` before running checks; otherwise CI fails with "no such command".
-- **Release artifact contents drift** - tagged release should include `cw`, `clipwake`, `README.md`, `LICENSE`, and key docs, with a `.sha256` checksum; missing files make releases unusable.
-- **Systemd hardening breaks user paths** - added directives must not prevent access to `$XDG_RUNTIME_DIR`, `~/.config/clipwake`, or `~/.local/share/clipwake`.
+- **Release artifact contents drift** - tagged release should include `cw`, `ctxpane`, `README.md`, `LICENSE`, and key docs, with a `.sha256` checksum; missing files make releases unusable.
+- **Systemd hardening breaks user paths** - added directives must not prevent access to `$XDG_RUNTIME_DIR`, `~/.config/ctxpane`, or `~/.local/share/ctxpane`.
 - **Workflow smoke tests give false confidence** - tests should assert key workflow strings (triggers, commands, artifact names) so accidental deletions/renames are caught by `cargo test -q`.
 - **Socket permission/security claim drift** - docs/tests must continue to state/enforce user-owned `0600` socket behavior; no permission relaxation.
 
@@ -139,11 +139,11 @@ fn release_workflow_packages_expected_artifacts() {
     assert!(content.contains("tags:"));
     assert!(content.contains("v*"));
     assert!(content.contains("cargo build --release"));
-    assert!(content.contains("clipwake-${{ github.ref_name }}-linux-x86_64.tar.gz"));
+    assert!(content.contains("ctxpane-${{ github.ref_name }}-linux-x86_64.tar.gz"));
     assert!(content.contains("sha256sum"));
     assert!(content.contains("softprops/action-gh-release"));
     assert!(content.contains("cw"));
-    assert!(content.contains("clipwake"));
+    assert!(content.contains("ctxpane"));
 }
 ```
 
@@ -181,19 +181,19 @@ jobs:
         run: |
           set -euo pipefail
           tag="${{ github.ref_name }}"
-          out="dist/clipwake-${tag}-linux-x86_64"
+          out="dist/ctxpane-${tag}-linux-x86_64"
           mkdir -p "$out" dist
-          cp target/release/cw target/release/clipwake "$out/"
+          cp target/release/cw target/release/ctxpane "$out/"
           cp README.md LICENSE "$out/"
           cp docs/linux-service.md docs/mcp-host-config.md "$out/"
-          tar -C dist -czf "dist/clipwake-${tag}-linux-x86_64.tar.gz" "$(basename "$out")"
-          (cd dist && sha256sum "clipwake-${tag}-linux-x86_64.tar.gz" > "clipwake-${tag}-linux-x86_64.tar.gz.sha256")
+          tar -C dist -czf "dist/ctxpane-${tag}-linux-x86_64.tar.gz" "$(basename "$out")"
+          (cd dist && sha256sum "ctxpane-${tag}-linux-x86_64.tar.gz" > "ctxpane-${tag}-linux-x86_64.tar.gz.sha256")
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/clipwake-${{ github.ref_name }}-linux-x86_64.tar.gz
-            dist/clipwake-${{ github.ref_name }}-linux-x86_64.tar.gz.sha256
+            dist/ctxpane-${{ github.ref_name }}-linux-x86_64.tar.gz
+            dist/ctxpane-${{ github.ref_name }}-linux-x86_64.tar.gz.sha256
 ```
 
 Update `docs/releasing.md` to mention the automated tag workflow and local pre-tag checks. Add `dist/` to `.gitignore`. Add a short CI/release note to `README.md` (Development/Docs section as appropriate) without claiming unsupported platforms.
@@ -213,7 +213,7 @@ git commit -m "ci: add tag release workflow"
 ### Task 3: Compatible hardening and security docs
 
 **Files:**
-- Modify: `contrib/systemd/user/clipwake.service`
+- Modify: `contrib/systemd/user/ctxpane.service`
 - Modify: `tests/service_unit.rs`
 - Modify: `docs/linux-service.md`
 - Test: `tests/service_unit.rs`
@@ -229,7 +229,7 @@ Extend `tests/service_unit.rs`:
 ```rust
 #[test]
 fn systemd_user_unit_has_private_umask() {
-    let path = repo_root().join("contrib/systemd/user/clipwake.service");
+    let path = repo_root().join("contrib/systemd/user/ctxpane.service");
     let content = std::fs::read_to_string(&path).expect("service unit should exist");
     assert!(content.contains("UMask=0077"));
 }
@@ -242,7 +242,7 @@ Expected: FAIL with assertion `content.contains("UMask=0077")`.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Add `UMask=0077` to `[Service]` in `contrib/systemd/user/clipwake.service`. Update `docs/linux-service.md` security notes to explain: service runs as user, socket is user-owned `0600` under `$XDG_RUNTIME_DIR`, UMask hardens created files, and avoid overly strict sandbox directives that block `~/.config/clipwake` or `~/.local/share/clipwake`.
+Add `UMask=0077` to `[Service]` in `contrib/systemd/user/ctxpane.service`. Update `docs/linux-service.md` security notes to explain: service runs as user, socket is user-owned `0600` under `$XDG_RUNTIME_DIR`, UMask hardens created files, and avoid overly strict sandbox directives that block `~/.config/ctxpane` or `~/.local/share/ctxpane`.
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -257,7 +257,7 @@ Expected: PASS (all existing and new tests).
 - [ ] **Step 6: Commit**
 
 ```bash
-git add contrib/systemd/user/clipwake.service tests/service_unit.rs docs/linux-service.md
+git add contrib/systemd/user/ctxpane.service tests/service_unit.rs docs/linux-service.md
 git commit -m "chore: harden linux service defaults"
 ```
 

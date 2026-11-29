@@ -22,16 +22,16 @@ jobs:
         run: |
           set -euo pipefail
           tag="${{ github.ref_name }}"
-          out="dist/clipwake-${tag}-linux-x86_64"
+          out="dist/ctxpane-${tag}-linux-x86_64"
           mkdir -p "$out" dist
-          cp target/release/cw target/release/clipwake "$out/"
+          cp target/release/cw target/release/ctxpane "$out/"
           cp README.md LICENSE "$out/"
           cp docs/linux-service.md docs/mcp-host-config.md "$out/"
-          tar -C dist -czf "dist/clipwake-${tag}-linux-x86_64.tar.gz" "$(basename "$out")"
-          (cd dist && sha256sum "clipwake-${tag}-linux-x86_64.tar.gz" > "clipwake-${tag}-linux-x86_64.tar.gz.sha256")
+          tar -C dist -czf "dist/ctxpane-${tag}-linux-x86_64.tar.gz" "$(basename "$out")"
+          (cd dist && sha256sum "ctxpane-${tag}-linux-x86_64.tar.gz" > "ctxpane-${tag}-linux-x86_64.tar.gz.sha256")
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/clipwake-${{ github.ref_name }}-linux-x86_64.tar.gz
-            dist/clipwake-${{ github.ref_name }}-linux-x86_64.tar.gz.sha256
+            dist/ctxpane-${{ github.ref_name }}-linux-x86_64.tar.gz
+            dist/ctxpane-${{ github.ref_name }}-linux-x86_64.tar.gz.sha256

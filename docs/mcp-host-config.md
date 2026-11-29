@@ -1,6 +1,6 @@
-# ClipWake MCP Host Configuration
+# CtxPane MCP Host Configuration
 
-ClipWake Milestone 2 exposes a stdio MCP bridge via `cw mcp`. The bridge connects to the local ClipWake daemon over `$XDG_RUNTIME_DIR/clipwake.sock` (or `CLIPWAKE_SOCKET`).
+CtxPane Milestone 2 exposes a stdio MCP bridge via `cw mcp`. The bridge connects to the local CtxPane daemon over `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET`).
 
 ## Prerequisites
 
@@ -11,10 +11,10 @@ If the daemon is not running, `cw mcp` exits with an actionable error telling yo
 
 ## MCP Resources
 
-- `clipwake://now` - current context snapshot (JSON)
-- `clipwake://clipboard/recent` - recent clipboard items (JSON)
-- `clipwake://windows/trail` - recent window focus trail (JSON)
-- `clipwake://scratchpad/{name}` - named scratchpad content
+- `ctxpane://now` - current context snapshot (JSON)
+- `ctxpane://clipboard/recent` - recent clipboard items (JSON)
+- `ctxpane://windows/trail` - recent window focus trail (JSON)
+- `ctxpane://scratchpad/{name}` - named scratchpad content
 
 ## MCP Tools
 
@@ -30,7 +30,7 @@ If the daemon is not running, `cw mcp` exits with an actionable error telling yo
 ```json
 {
   "mcpServers": {
-    "clipwake": {
+    "ctxpane": {
       "command": "cw",
       "args": ["mcp"]
     }
@@ -44,7 +44,7 @@ If the daemon is not running, `cw mcp` exits with an actionable error telling yo
 {
   "mcp": {
     "servers": {
-      "clipwake": {
+      "ctxpane": {
         "type": "stdio",
         "command": "cw",
         "args": ["mcp"]

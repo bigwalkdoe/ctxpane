@@ -1,4 +1,4 @@
-# ClipWake M3 launchd Service Template Implementation Plan
+# CtxPane M3 launchd Service Template Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Launchd plist XML, Markdown docs, Rust integration tests (`cargo test`).
 
-**Spec:** `docs/superpowers/specs/2026-11-29-clipwake-m3-launchd-design.md`
+**Spec:** `docs/superpowers/specs/2026-11-29-ctxpane-m3-launchd-design.md`
 
 ## Global Constraints
 
@@ -20,7 +20,7 @@
 ## Review Focus
 
 - **Plist missing required keys** - LaunchAgent template must include `Label`, `ProgramArguments` with `cw daemon`, `RunAtLoad`, and `KeepAlive`; missing keys make the service unusable.
-- **System-wide/root service drift** - docs/template must not instruct users to install a LaunchDaemon or run as root; ClipWake is user-local with a `0600` runtime socket.
+- **System-wide/root service drift** - docs/template must not instruct users to install a LaunchDaemon or run as root; CtxPane is user-local with a `0600` runtime socket.
 - **Hardcoded-path confusion** - plist uses an absolute placeholder binary path; docs must clearly tell users to edit it for their install location.
 - **README/docs drift** - README should reference macOS service template/docs alongside Linux service; missing links make the template undiscoverable.
 - **False runtime confidence** - tests/docs must not claim macOS runtime verification in this Linux environment; smoke tests only assert template content.
@@ -30,12 +30,12 @@
 ### Task 1: Add launchd plist template with smoke test
 
 **Files:**
-- Create: `contrib/launchd/io.clipwake.daemon.plist`
+- Create: `contrib/launchd/io.ctxpane.daemon.plist`
 - Create: `tests/macos_service.rs`
 - Test: `tests/macos_service.rs`
 
 **Interfaces:**
-- Produces: LaunchAgent plist template at `contrib/launchd/io.clipwake.daemon.plist`; smoke test `launchd_plist_has_required_keys`.
+- Produces: LaunchAgent plist template at `contrib/launchd/io.ctxpane.daemon.plist`; smoke test `launchd_plist_has_required_keys`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -50,10 +50,10 @@ fn repo_root() -> PathBuf {
 
 #[test]
 fn launchd_plist_has_required_keys() {
-    let path = repo_root().join("contrib/launchd/io.clipwake.daemon.plist");
+    let path = repo_root().join("contrib/launchd/io.ctxpane.daemon.plist");
     let content = std::fs::read_to_string(&path).expect("launchd plist should exist");
     assert!(content.contains("<key>Label</key>"));
-    assert!(content.contains("io.clipwake.daemon"));
+    assert!(content.contains("io.ctxpane.daemon"));
     assert!(content.contains("<key>ProgramArguments</key>"));
     assert!(content.contains("<string>daemon</string>"));
     assert!(content.contains("cw"));
@@ -65,11 +65,11 @@ fn launchd_plist_has_required_keys() {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cargo test --test macos_service launchd_plist_has_required_keys -v`
-Expected: FAIL because `contrib/launchd/io.clipwake.daemon.plist` does not exist.
+Expected: FAIL because `contrib/launchd/io.ctxpane.daemon.plist` does not exist.
 
 - [ ] **Step 3: Write minimal implementation**
 
-Create `contrib/launchd/io.clipwake.daemon.plist`:
+Create `contrib/launchd/io.ctxpane.daemon.plist`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -77,7 +77,7 @@ Create `contrib/launchd/io.clipwake.daemon.plist`:
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>io.clipwake.daemon</string>
+  <string>io.ctxpane.daemon</string>
 
   <key>ProgramArguments</key>
   <array>
@@ -101,10 +101,10 @@ Create `contrib/launchd/io.clipwake.daemon.plist`:
   </dict>
 
   <key>StandardOutPath</key>
-  <string>/Users/USERNAME/Library/Logs/clipwake.log</string>
+  <string>/Users/USERNAME/Library/Logs/ctxpane.log</string>
 
   <key>StandardErrorPath</key>
-  <string>/Users/USERNAME/Library/Logs/clipwake.err.log</string>
+  <string>/Users/USERNAME/Library/Logs/ctxpane.err.log</string>
 </dict>
 </plist>
 ```
@@ -117,7 +117,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add contrib/launchd/io.clipwake.daemon.plist tests/macos_service.rs
+git add contrib/launchd/io.ctxpane.daemon.plist tests/macos_service.rs
 git commit -m "feat: add launchd service template"
 ```
 
@@ -143,7 +143,7 @@ fn macos_service_docs_exist() {
     let path = repo_root().join("docs/macos-service.md");
     let content = std::fs::read_to_string(&path).expect("macos service docs should exist");
     assert!(content.contains("LaunchAgent"));
-    assert!(content.contains("~/Library/LaunchAgents/io.clipwake.daemon.plist"));
+    assert!(content.contains("~/Library/LaunchAgents/io.ctxpane.daemon.plist"));
     assert!(content.contains("launchctl"));
     assert!(content.contains("cw status"));
     assert!(content.contains("0600"));
@@ -155,7 +155,7 @@ fn readme_links_macos_service() {
     let path = repo_root().join("README.md");
     let content = std::fs::read_to_string(&path).expect("README should exist");
     assert!(content.contains("docs/macos-service.md"));
-    assert!(content.contains("contrib/launchd/io.clipwake.daemon.plist"));
+    assert!(content.contains("contrib/launchd/io.ctxpane.daemon.plist"));
 }
 ```
 
@@ -171,7 +171,7 @@ Create `docs/macos-service.md`:
 ```md
 # macOS Service (launchd LaunchAgent)
 
-ClipWake can run as a macOS LaunchAgent for the current user.
+CtxPane can run as a macOS LaunchAgent for the current user.
 
 > This template is provided for Milestone 3 service coverage. Validate it on your macOS version before relying on it.
 
@@ -184,32 +184,32 @@ ClipWake can run as a macOS LaunchAgent for the current user.
 2. Copy the LaunchAgent template:
    ```bash
    mkdir -p ~/Library/LaunchAgents ~/Library/Logs
-   cp contrib/launchd/io.clipwake.daemon.plist ~/Library/LaunchAgents/io.clipwake.daemon.plist
+   cp contrib/launchd/io.ctxpane.daemon.plist ~/Library/LaunchAgents/io.ctxpane.daemon.plist
    ```
-3. Edit `ProgramArguments` in `~/Library/LaunchAgents/io.clipwake.daemon.plist` so the first string points to your `cw` binary (for example `/Users/you/.cargo/bin/cw`).
+3. Edit `ProgramArguments` in `~/Library/LaunchAgents/io.ctxpane.daemon.plist` so the first string points to your `cw` binary (for example `/Users/you/.cargo/bin/cw`).
 4. Load the agent:
    ```bash
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.clipwake.daemon.plist
-   launchctl enable gui/$(id -u)/io.clipwake.daemon
-   launchctl kickstart -k gui/$(id -u)/io.clipwake.daemon
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.ctxpane.daemon.plist
+   launchctl enable gui/$(id -u)/io.ctxpane.daemon
+   launchctl kickstart -k gui/$(id -u)/io.ctxpane.daemon
    ```
 
 ## Verify
 
 ```bash
-launchctl print gui/$(id -u)/io.clipwake.daemon
+launchctl print gui/$(id -u)/io.ctxpane.daemon
 cw status
 ```
 
 ## Logs
 
 ```bash
-tail -f ~/Library/Logs/clipwake.log ~/Library/Logs/clipwake.err.log
+tail -f ~/Library/Logs/ctxpane.log ~/Library/Logs/ctxpane.err.log
 ```
 
 ## Security notes
 
-- ClipWake is local-only and uses a user-owned Unix domain socket (`0600`) under the runtime directory.
+- CtxPane is local-only and uses a user-owned Unix domain socket (`0600`) under the runtime directory.
 - Run as a user LaunchAgent, not a system-wide LaunchDaemon.
 - Review log paths and binary path before loading the template. If you use a custom config/data location, ensure the user account has access.
 ```
@@ -221,7 +221,7 @@ Update `README.md`:
 ```md
 ## macOS Service
 
-A launchd LaunchAgent template is provided at `contrib/launchd/io.clipwake.daemon.plist`. See [`docs/macos-service.md`](docs/macos-service.md) for installation and security notes.
+A launchd LaunchAgent template is provided at `contrib/launchd/io.ctxpane.daemon.plist`. See [`docs/macos-service.md`](docs/macos-service.md) for installation and security notes.
 ```
 
 - Add macOS service to `## Docs`:

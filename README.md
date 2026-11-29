@@ -1,10 +1,10 @@
 <div align="center">
 
-# `clipwake`
+# `ctxpane`
 
 **Local-first context daemon for MCP coding agents**
 
-[![CI](https://github.com/bigwalkdoe/clipwake/actions/workflows/ci.yml/badge.svg)](https://github.com/bigwalkdoe/clipwake/actions/workflows/ci.yml)
+[![CI](https://github.com/bigwalkdoe/ctxpane/actions/workflows/ci.yml/badge.svg)](https://github.com/bigwalkdoe/ctxpane/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Built With Rust](https://img.shields.io/badge/built_with-Rust-CE422B.svg)](https://rust-lang.org)
 [![MCP Compatible](https://img.shields.io/badge/MCP-compatible-8A2BE2.svg)](https://modelcontextprotocol.io)
@@ -12,7 +12,7 @@
 [![Linux](https://img.shields.io/badge/platform-Linux-FCC624.svg)](docs/linux-service.md)
 
 Stop copy-pasting terminal output, window titles, and scratch notes into your AI chat.<br/>
-`clipwake` passively captures recent local context and exposes it to MCP clients over a local stdio bridge.
+`ctxpane` passively captures recent local context and exposes it to MCP clients over a local stdio bridge.
 
 [Quickstart](#quickstart) • [MCP Setup](#mcp-setup) • [CLI](#cli) • [Configuration](#configuration) • [Privacy & Security](#privacy--security)
 
@@ -20,13 +20,13 @@ Stop copy-pasting terminal output, window titles, and scratch notes into your AI
 
 ---
 
-## Why `clipwake`?
+## Why `ctxpane`?
 
-AI coding agents work better when they can see what you just copied, which window you were in, and the scratch notes you left behind. `clipwake` keeps that context local, ephemeral, and queryable:
+AI coding agents work better when they can see what you just copied, which window you were in, and the scratch notes you left behind. `ctxpane` keeps that context local, ephemeral, and queryable:
 
 * **Clipboard history**: Captures clipboard text and image metadata with privacy filtering, dedupe, TTL, and size limits.
 * **Window focus trail**: Tracks active app/window transitions with debounce, so agents can see recent working context.
-* **Ephemeral scratchpads**: Watches `~/.local/share/clipwake/scratchpads/*.md` and exposes named notes through CLI and MCP.
+* **Ephemeral scratchpads**: Watches `~/.local/share/ctxpane/scratchpads/*.md` and exposes named notes through CLI and MCP.
 * **MCP-native bridge**: `cw mcp` runs a stdio MCP server that talks to the local daemon over a user-owned Unix socket.
 * **Privacy by default**: Local-only storage, denylisted apps, concealed clipboard handling, secret redaction/masking, and retention limits.
 * **Linux-first, KDE Plasma primary**: Targets KDE Plasma, with best-effort generic Wayland/X11 capability reporting behind a common adapter interface.
@@ -40,12 +40,12 @@ AI coding agents work better when they can see what you just copied, which windo
 ### Install from source
 
 ```bash
-git clone https://github.com/bigwalkdoe/clipwake.git
-cd clipwake
+git clone https://github.com/bigwalkdoe/ctxpane.git
+cd ctxpane
 cargo install --path .
 ```
 
-This installs both `cw` and `clipwake`.
+This installs both `cw` and `ctxpane`.
 
 ### Start the daemon
 
@@ -71,14 +71,14 @@ echo "Investigate borrow checker error in parser" | cw pad push parser-notes
 
 ## MCP Setup
 
-`cw mcp` is a stdio MCP bridge. It connects to the local ClipWake daemon over `$XDG_RUNTIME_DIR/clipwake.sock` (or `CLIPWAKE_SOCKET`).
+`cw mcp` is a stdio MCP bridge. It connects to the local CtxPane daemon over `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET`).
 
 ### Claude Desktop / generic stdio MCP config
 
 ```json
 {
   "mcpServers": {
-    "clipwake": {
+    "ctxpane": {
       "command": "cw",
       "args": ["mcp"]
     }
@@ -92,7 +92,7 @@ echo "Investigate borrow checker error in parser" | cw pad push parser-notes
 {
   "mcp": {
     "servers": {
-      "clipwake": {
+      "ctxpane": {
         "type": "stdio",
         "command": "cw",
         "args": ["mcp"]
@@ -108,10 +108,10 @@ Adjust the config shape to your host's MCP schema; the important part is running
 
 | Resource | Purpose |
 | :--- | :--- |
-| `clipwake://now` | Current context snapshot (JSON) |
-| `clipwake://clipboard/recent` | Recent clipboard items (JSON) |
-| `clipwake://windows/trail` | Recent window focus trail (JSON) |
-| `clipwake://scratchpad/{name}` | Named scratchpad content |
+| `ctxpane://now` | Current context snapshot (JSON) |
+| `ctxpane://clipboard/recent` | Recent clipboard items (JSON) |
+| `ctxpane://windows/trail` | Recent window focus trail (JSON) |
+| `ctxpane://scratchpad/{name}` | Named scratchpad content |
 
 ### MCP Tools
 
@@ -139,13 +139,13 @@ cw clear --scratchpads    # clear scratchpad index entries
 cw pad push <name>        # write stdin to a scratchpad markdown file
 ```
 
-Both `clipwake` and `cw` point to the same binary.
+Both `ctxpane` and `cw` point to the same binary.
 
 ---
 
 ## Configuration
 
-ClipWake loads `~/.config/clipwake/config.toml` by default. Missing config uses defaults; invalid config fails startup with a clear error.
+CtxPane loads `~/.config/ctxpane/config.toml` by default. Missing config uses defaults; invalid config fails startup with a clear error.
 
 ```toml
 [storage]
@@ -171,7 +171,7 @@ min_focus_duration_ms = 1500
 max_trail_length = 25
 
 [scratchpad]
-directory = "~/.local/share/clipwake/scratchpads"
+directory = "~/.local/share/ctxpane/scratchpads"
 auto_expire_hours = 24
 ```
 
@@ -179,10 +179,10 @@ auto_expire_hours = 24
 
 | Path | Purpose |
 | :--- | :--- |
-| `~/.config/clipwake/config.toml` | Config file (platform config dir) |
-| `$XDG_RUNTIME_DIR/clipwake.sock` | Daemon IPC socket (`CLIPWAKE_SOCKET` overrides) |
-| `~/.local/share/clipwake/scratchpads/` | Scratchpad markdown files |
-| `~/.local/share/clipwake/clipwake.db` | SQLite DB in ephemeral-sqlite mode (platform data dir) |
+| `~/.config/ctxpane/config.toml` | Config file (platform config dir) |
+| `$XDG_RUNTIME_DIR/ctxpane.sock` | Daemon IPC socket (`CTXPANE_SOCKET` overrides) |
+| `~/.local/share/ctxpane/scratchpads/` | Scratchpad markdown files |
+| `~/.local/share/ctxpane/ctxpane.db` | SQLite DB in ephemeral-sqlite mode (platform data dir) |
 
 ---
 
@@ -195,7 +195,7 @@ auto_expire_hours = 24
 * **Ephemeral retention:** TTL and item limits cap stored context; `mode = "memory"` keeps the store in-memory.
 * **Image safety:** Image bytes are not persisted in SQLite; image retrieval follows in-memory cache/metadata rules.
 
-See the design spec for the full threat model and guardrails: [`docs/superpowers/specs/2026-11-29-clipwake-design.md`](docs/superpowers/specs/2026-11-29-clipwake-design.md).
+See the design spec for the full threat model and guardrails: [`docs/superpowers/specs/2026-11-29-ctxpane-design.md`](docs/superpowers/specs/2026-11-29-ctxpane-design.md).
 
 ---
 
@@ -213,7 +213,7 @@ See the design spec for the full threat model and guardrails: [`docs/superpowers
                                  │ Unix domain socket
                                  ▼
 ┌────────────────────────────────────────────────────────────────┐
-│                      `cw daemon` / ClipWake                    │
+│                      `cw daemon` / CtxPane                    │
 │  • Clipboard/focus adapters   • Privacy & redaction pipeline   │
 │  • Scratchpad watcher         • SQLite/FTS5 or in-memory store │
 └────────────────────────────────────────────────────────────────┘
@@ -225,13 +225,13 @@ See the design spec for the full threat model and guardrails: [`docs/superpowers
 
 ### Linux (systemd user service)
 
-A systemd user unit template is provided at [`contrib/systemd/user/clipwake.service`](contrib/systemd/user/clipwake.service).
+A systemd user unit template is provided at [`contrib/systemd/user/ctxpane.service`](contrib/systemd/user/ctxpane.service).
 
 See [`docs/linux-service.md`](docs/linux-service.md) for installation and hardening notes.
 
 ### macOS (launchd LaunchAgent)
 
-A launchd LaunchAgent template is provided at [`contrib/launchd/io.clipwake.daemon.plist`](contrib/launchd/io.clipwake.daemon.plist).
+A launchd LaunchAgent template is provided at [`contrib/launchd/io.ctxpane.daemon.plist`](contrib/launchd/io.ctxpane.daemon.plist).
 
 See [`docs/macos-service.md`](docs/macos-service.md) for installation and security notes.
 
@@ -253,7 +253,7 @@ CI runs fmt, clippy, and tests on GitHub Actions. Tagged `v*` releases publish L
 
 ## Docs
 
-- [Design spec](docs/superpowers/specs/2026-11-29-clipwake-design.md)
+- [Design spec](docs/superpowers/specs/2026-11-29-ctxpane-design.md)
 - [MCP host config](docs/mcp-host-config.md)
 - [Linux service](docs/linux-service.md)
 - [macOS service](docs/macos-service.md)

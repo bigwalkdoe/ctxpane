@@ -1,6 +1,10 @@
 pub mod linux_kde;
 pub mod linux_wayland;
 pub mod linux_x11;
+#[cfg(target_os = "macos")]
+pub mod macos;
+#[cfg(target_os = "windows")]
+pub mod windows;
 
 use crate::model::{AdapterCapabilities, CapabilityState, ClipboardEvent};
 use anyhow::Result;

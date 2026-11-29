@@ -12,10 +12,10 @@ pub struct TestDaemon {
 
 pub async fn start_test_daemon() -> TestDaemon {
     // Safety: test-only; process-global but acceptable for isolated test harness.
-    unsafe { std::env::set_var("CLIPWAKE_ALLOW_TEST_INJECT", "1") };
+    unsafe { std::env::set_var("CTXPANE_ALLOW_TEST_INJECT", "1") };
     let dir = tempfile::tempdir().expect("tempdir");
-    let socket = dir.path().join("clipwake.sock");
-    let db = dir.path().join("clipwake.db");
+    let socket = dir.path().join("ctxpane.sock");
+    let db = dir.path().join("ctxpane.db");
     let config = Config::default();
     let store = SqliteStore::open_path(&db).expect("store");
     let daemon = Daemon::new(config, store, socket.clone());

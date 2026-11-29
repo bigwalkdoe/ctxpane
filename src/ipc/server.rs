@@ -38,8 +38,13 @@ async fn handle_conn(state: Arc<DaemonState>, stream: tokio::net::UnixStream) ->
     let (read, mut write) = stream.into_split();
     let mut reader = BufReader::new(read);
     let mut line = String::new();
-    if reader.read_line(&mut line).await? == 0 {
+    const MAX_IPC_LINE_BYTES: usize = 1_048_576;
+    let n = reader.read_line(&mut line).await?;
+    if n == 0 {
         return Ok(());
+    }
+    if line.len() > MAX_IPC_LINE_BYTES {
+        return Err(anyhow::anyhow!("ipc request too large"));
     }
     let response = dispatch(&state, &line).await;
     let mut out = serde_json::to_string(&response)?;
@@ -50,9 +55,14 @@ async fn handle_conn(state: Arc<DaemonState>, stream: tokio::net::UnixStream) ->
 }
 
 async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
+    let request_id = ulid::Ulid::new().to_string();
+    tracing::info!(request_id = %request_id, "ipc request received");
     let req: IpcRequest = match serde_json::from_str(line) {
         Ok(r) => r,
-        Err(e) => return err(format!("invalid request: {e}")),
+        Err(e) => {
+            tracing::warn!(request_id = %request_id, error = %e, "invalid ipc request");
+            return err(format!("invalid request: {e}"));
+        }
     };
 
     match req {
@@ -73,6 +83,9 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
             Ok(item) => ok(item),
             Err(e) => err(e.to_string()),
         },
+        IpcRequest::GetClipboardImageBytes { id } => {
+            ok(state.cached_image_base64(&id))
+        }
         IpcRequest::SearchContext {
             query,
             source_type,
@@ -81,19 +94,30 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
             Ok(hits) => ok(hits),
             Err(e) => err(e.to_string()),
         },
-        IpcRequest::WriteScratchpad { name, content } => {
+        IpcRequest::WriteScratchpad { name, content, mode } => {
             if !crate::scratchpad::is_valid_pad_name(&name) {
                 return err("invalid scratchpad name".to_string());
             }
-            let dir = std::path::PathBuf::from(&state.config.scratchpad.directory);
-            let dir = expand_home(dir);
+            let dir = crate::runtime::expand_tilde(&state.config.scratchpad.directory);
             if let Err(e) = std::fs::create_dir_all(&dir) {
                 return err(e.to_string());
             }
             let path = dir.join(format!("{name}.md"));
-            if let Err(e) = std::fs::write(&path, content.as_bytes()) {
+            let final_content = if mode == "append" {
+                let existing = std::fs::read_to_string(&path).unwrap_or_default();
+                format!("{existing}{content}")
+            } else {
+                content.clone()
+            };
+            if let Err(e) = std::fs::write(&path, final_content.as_bytes()) {
                 return err(e.to_string());
             }
+            let pad = crate::model::Scratchpad {
+                name: name.clone(),
+                path: path.to_string_lossy().to_string(),
+                content: final_content.clone(),
+                updated_at: chrono::Utc::now(),
+            };
             let pad = crate::model::Scratchpad {
                 name: name.clone(),
                 path: path.to_string_lossy().to_string(),
@@ -127,8 +151,8 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
             window_title,
             content,
         } => {
-            if std::env::var("CLIPWAKE_ALLOW_TEST_INJECT").as_deref() != Ok("1") {
-                return err("test injection disabled; set CLIPWAKE_ALLOW_TEST_INJECT=1".to_string());
+            if std::env::var("CTXPANE_ALLOW_TEST_INJECT").as_deref() != Ok("1") {
+                return err("test injection disabled; set CTXPANE_ALLOW_TEST_INJECT=1".to_string());
             }
             let ev = crate::model::ClipboardEvent::text(&source_app, &window_title, &content);
             state.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
@@ -136,15 +160,6 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
         }
         IpcRequest::Unknown => err("unknown command".to_string()),
     }
-}
-
-fn expand_home(p: std::path::PathBuf) -> std::path::PathBuf {
-    let s = p.to_string_lossy().to_string();
-    if let Some(stripped) = s.strip_prefix("~/") {
-        let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-        return std::path::PathBuf::from(home).join(stripped);
-    }
-    p
 }
 
 fn ok<T: serde::Serialize>(data: T) -> serde_json::Value {

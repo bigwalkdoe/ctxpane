@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 pub fn config_dir() -> Option<PathBuf> {
-    directories::ProjectDirs::from("", "", "clipwake").map(|d| d.config_dir().to_path_buf())
+    directories::ProjectDirs::from("", "", "ctxpane").map(|d| d.config_dir().to_path_buf())
 }
 
 pub fn default_config_path() -> Option<PathBuf> {
@@ -9,7 +9,7 @@ pub fn default_config_path() -> Option<PathBuf> {
 }
 
 pub fn data_dir() -> Option<PathBuf> {
-    directories::ProjectDirs::from("", "", "clipwake").map(|d| d.data_dir().to_path_buf())
+    directories::ProjectDirs::from("", "", "ctxpane").map(|d| d.data_dir().to_path_buf())
 }
 
 pub fn runtime_dir() -> Option<PathBuf> {
@@ -21,7 +21,7 @@ pub fn runtime_dir() -> Option<PathBuf> {
 }
 
 pub fn socket_path() -> Option<PathBuf> {
-    runtime_dir().map(|d| d.join("clipwake.sock"))
+    runtime_dir().map(|d| d.join("ctxpane.sock"))
 }
 
 pub fn expand_tilde(path: &str) -> PathBuf {
