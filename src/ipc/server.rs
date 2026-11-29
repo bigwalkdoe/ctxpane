@@ -120,12 +120,6 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
                 content: final_content.clone(),
                 updated_at: chrono::Utc::now(),
             };
-            let pad = crate::model::Scratchpad {
-                name: name.clone(),
-                path: path.to_string_lossy().to_string(),
-                content,
-                updated_at: chrono::Utc::now(),
-            };
             match state.store.upsert_scratchpad(&pad) {
                 Ok(()) => ok(serde_json::json!({"name": name})),
                 Err(e) => err(e.to_string()),

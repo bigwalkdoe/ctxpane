@@ -258,10 +258,10 @@ async fn read_resource_uri(socket: &std::path::Path, uri: &str) -> Result<ReadRe
         "ctxpane://clipboard/recent" => {
             let mut items = crate::ipc::client::recent_clipboard(socket, 10).await?;
             for item in items.iter_mut() {
-                if let Some(c) = &mut item.content {
-                    if c.len() > 2000 {
-                        c.truncate(2000);
-                    }
+                if let Some(c) = &mut item.content
+                    && c.len() > 2000
+                {
+                    c.truncate(2000);
                 }
             }
             Ok(resource_text(uri, serde_json::to_string_pretty(&items)?))

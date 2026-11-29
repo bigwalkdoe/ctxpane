@@ -79,9 +79,10 @@ impl DaemonState {
                 }
                 // Sanitize HTML payloads to plain text.
                 let mut ev = ev;
-                if ev.mime_type == "text/html" {
-                    if let Some(c) = ev.content.clone() {
-                        let re_br = regex::Regex::new(r"(?i)<br\s*/?>").unwrap();
+                if ev.mime_type == "text/html"
+                    && let Some(c) = ev.content.clone()
+                {
+                    let re_br = regex::Regex::new(r"(?i)<br\s*/?>").unwrap();
                         let s = re_br.replace_all(&c, "\n").to_string();
                         let re_block = regex::Regex::new(r"(?i)</(p|div|li|h[1-6])>").unwrap();
                         let s = re_block.replace_all(&s, "\n").to_string();
@@ -97,7 +98,6 @@ impl DaemonState {
                         ev.content = Some(s);
                         ev.mime_type = "text/plain".to_string();
                     }
-                }
                 let pipeline = PrivacyPipeline::new(&self.config);
                 match pipeline.evaluate_clipboard(&ev) {
                     crate::privacy::PrivacyDecision::Allow(text)
@@ -117,15 +117,13 @@ impl DaemonState {
                             .enforce_retention(chrono::Utc::now(), &self.config);
                         if ev.mime_type.starts_with("image/")
                             && let Some(text) = ev.content.clone()
-                        {
-                            if let Ok(bytes) =
+                            && let Ok(bytes) =
                                 base64::engine::general_purpose::STANDARD.decode(text.trim())
-                            {
-                                self.image_cache
-                                    .lock()
-                                    .unwrap()
-                                    .insert(item.id.clone(), (bytes, Instant::now()));
-                            }
+                        {
+                            self.image_cache
+                                .lock()
+                                .unwrap()
+                                .insert(item.id.clone(), (bytes, Instant::now()));
                         }
                         *self.latest_clipboard.lock().unwrap() = Some(item);
                     }
@@ -236,10 +234,10 @@ fn current_env_pairs() -> Vec<(&'static str, String)> {
 }
 
 fn sanitize_window_title(title: &str) -> String {
-    if title.contains("://") {
-        if let Some(idx) = title.find('?') {
-            return title[..idx].to_string();
-        }
+    if title.contains("://")
+        && let Some(idx) = title.find('?')
+    {
+        return title[..idx].to_string();
     }
     title.to_string()
 }
