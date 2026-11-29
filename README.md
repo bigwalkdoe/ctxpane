@@ -92,11 +92,16 @@ See [`docs/mcp-host-config.md`](docs/mcp-host-config.md) for host configuration 
 
 A systemd user unit template is provided at `contrib/systemd/user/clipwake.service`. See [`docs/linux-service.md`](docs/linux-service.md) for installation and hardening notes.
 
+## macOS Service
+
+A launchd LaunchAgent template is provided at `contrib/launchd/io.clipwake.daemon.plist`. See [`docs/macos-service.md`](docs/macos-service.md) for installation and security notes.
+
 ## Docs
 
 - Design: `docs/superpowers/specs/2026-11-29-clipwake-design.md`
 - MCP host config: `docs/mcp-host-config.md`
 - Linux service: `docs/linux-service.md`
+- macOS service: `docs/macos-service.md`
 - Releasing: `docs/releasing.md`
 - Milestone 1 plan: `docs/superpowers/plans/2026-11-29-clipwake-m1.md`
 - Milestone 2 plan: `docs/superpowers/plans/2026-11-29-clipwake-m2.md`
