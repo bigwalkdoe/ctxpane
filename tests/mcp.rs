@@ -30,10 +30,9 @@ async fn mcp_resources_expose_context() {
         .await
         .unwrap();
     assert!(now.contains("clipboard_count") || now.contains("now"));
-    let recent =
-        ctxpane::mcp::server::read_resource_text(&rt.socket, "ctxpane://clipboard/recent")
-            .await
-            .unwrap();
+    let recent = ctxpane::mcp::server::read_resource_text(&rt.socket, "ctxpane://clipboard/recent")
+        .await
+        .unwrap();
     assert!(recent.contains("resource text"));
 }
 

@@ -4,11 +4,11 @@ use crate::model::{AdapterCapabilities, ClearScope, ClipboardItem, WindowEvent};
 use crate::privacy::PrivacyPipeline;
 use crate::store::sqlite::SqliteStore;
 use anyhow::Result;
-use std::path::PathBuf;
+use base64::Engine as _;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use base64::Engine as _;
 
 pub struct DaemonState {
     pub store: SqliteStore,
@@ -88,7 +88,12 @@ impl DaemonState {
                         let re = regex::Regex::new(r"<[^>]+>").unwrap();
                         let s = re.replace_all(&s, "").to_string();
                         // basic entity decode
-                        let s = s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'");
+                        let s = s
+                            .replace("&amp;", "&")
+                            .replace("&lt;", "<")
+                            .replace("&gt;", ">")
+                            .replace("&quot;", "\"")
+                            .replace("&#39;", "'");
                         ev.content = Some(s);
                         ev.mime_type = "text/plain".to_string();
                     }
@@ -111,11 +116,17 @@ impl DaemonState {
                             .store
                             .enforce_retention(chrono::Utc::now(), &self.config);
                         if ev.mime_type.starts_with("image/")
-                            && let Some(text) = ev.content.clone() {
-                                if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(text.trim()) {
-                                    self.image_cache.lock().unwrap().insert(item.id.clone(), (bytes, Instant::now()));
-                                }
+                            && let Some(text) = ev.content.clone()
+                        {
+                            if let Ok(bytes) =
+                                base64::engine::general_purpose::STANDARD.decode(text.trim())
+                            {
+                                self.image_cache
+                                    .lock()
+                                    .unwrap()
+                                    .insert(item.id.clone(), (bytes, Instant::now()));
                             }
+                        }
                         *self.latest_clipboard.lock().unwrap() = Some(item);
                     }
                     crate::privacy::PrivacyDecision::Drop(_) => {}
@@ -195,7 +206,9 @@ impl Daemon {
             let mut interval = tokio::time::interval(std::time::Duration::from_secs(interval_secs));
             loop {
                 interval.tick().await;
-                let _ = state.store.enforce_retention(chrono::Utc::now(), &state.config);
+                let _ = state
+                    .store
+                    .enforce_retention(chrono::Utc::now(), &state.config);
             }
         });
         crate::ipc::server::serve(self.state.clone(), &self.socket, shutdown).await

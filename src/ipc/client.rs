@@ -112,11 +112,12 @@ pub async fn get_clipboard_item(
     send_request(socket, &IpcRequest::GetClipboardItem { id: id.to_string() }).await
 }
 
-pub async fn get_clipboard_image_bytes(
-    socket: &Path,
-    id: &str,
-) -> Result<Option<String>> {
-    send_request(socket, &IpcRequest::GetClipboardImageBytes { id: id.to_string() }).await
+pub async fn get_clipboard_image_bytes(socket: &Path, id: &str) -> Result<Option<String>> {
+    send_request(
+        socket,
+        &IpcRequest::GetClipboardImageBytes { id: id.to_string() },
+    )
+    .await
 }
 
 pub async fn search_context(

@@ -126,10 +126,11 @@ impl ClipwakeMcp {
                 if item.mime_type.starts_with("image/")
                     && let serde_json::Value::Object(ref mut m) = obj
                 {
-                    let cached = crate::ipc::client::get_clipboard_image_bytes(self.socket(), &args.id)
-                        .await
-                        .ok()
-                        .flatten();
+                    let cached =
+                        crate::ipc::client::get_clipboard_image_bytes(self.socket(), &args.id)
+                            .await
+                            .ok()
+                            .flatten();
                     let available = cached.is_some();
                     m.insert(
                         "bytes_available".to_string(),
@@ -137,7 +138,9 @@ impl ClipwakeMcp {
                     );
                     m.insert(
                         "image_base64".to_string(),
-                        cached.map(serde_json::Value::String).unwrap_or(serde_json::Value::Null),
+                        cached
+                            .map(serde_json::Value::String)
+                            .unwrap_or(serde_json::Value::Null),
                     );
                 }
                 obj
@@ -155,9 +158,10 @@ impl ClipwakeMcp {
         Parameters(args): Parameters<WriteScratchpadArgs>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
         let mode = args.mode.as_deref().unwrap_or("replace");
-        let res = crate::ipc::client::write_scratchpad(self.socket(), &args.name, &args.content, mode)
-            .await
-            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+        let res =
+            crate::ipc::client::write_scratchpad(self.socket(), &args.name, &args.content, mode)
+                .await
+                .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
         let text = serde_json::to_string_pretty(&res)
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
@@ -264,8 +268,12 @@ async fn read_resource_uri(socket: &std::path::Path, uri: &str) -> Result<ReadRe
         }
         "ctxpane://now" => {
             let status = crate::ipc::client::status(socket).await?;
-            let windows = crate::ipc::client::recent_windows(socket, 4).await.unwrap_or_default();
-            let pads = crate::ipc::client::list_scratchpads(socket).await.unwrap_or_default();
+            let windows = crate::ipc::client::recent_windows(socket, 4)
+                .await
+                .unwrap_or_default();
+            let pads = crate::ipc::client::list_scratchpads(socket)
+                .await
+                .unwrap_or_default();
             let now = serde_json::json!({
                 "now": chrono::Utc::now().to_rfc3339(),
                 "current_window": status.current_window,

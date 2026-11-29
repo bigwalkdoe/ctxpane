@@ -83,9 +83,7 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
             Ok(item) => ok(item),
             Err(e) => err(e.to_string()),
         },
-        IpcRequest::GetClipboardImageBytes { id } => {
-            ok(state.cached_image_base64(&id))
-        }
+        IpcRequest::GetClipboardImageBytes { id } => ok(state.cached_image_base64(&id)),
         IpcRequest::SearchContext {
             query,
             source_type,
@@ -94,7 +92,11 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
             Ok(hits) => ok(hits),
             Err(e) => err(e.to_string()),
         },
-        IpcRequest::WriteScratchpad { name, content, mode } => {
+        IpcRequest::WriteScratchpad {
+            name,
+            content,
+            mode,
+        } => {
             if !crate::scratchpad::is_valid_pad_name(&name) {
                 return err("invalid scratchpad name".to_string());
             }

@@ -45,9 +45,7 @@ fn dedupe_suppresses_adjacent_identical_content() {
 
 #[test]
 fn max_item_bytes_rejects_oversized_content() {
-    assert!(ctxpane::privacy::dedupe::exceeds_max_item_bytes(
-        "hello", 4
-    ));
+    assert!(ctxpane::privacy::dedupe::exceeds_max_item_bytes("hello", 4));
     assert!(!ctxpane::privacy::dedupe::exceeds_max_item_bytes(
         "hello", 5
     ));
