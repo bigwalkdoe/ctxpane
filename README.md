@@ -27,7 +27,7 @@ AI coding agents work better when they can see what you just copied, which windo
 * **Clipboard history**: Captures clipboard text and image metadata with privacy filtering, dedupe, TTL, and size limits.
 * **Window focus trail**: Tracks active app/window transitions with debounce, so agents can see recent working context.
 * **Ephemeral scratchpads**: Watches `~/.local/share/ctxpane/scratchpads/*.md` and exposes named notes through CLI and MCP.
-* **MCP-native bridge**: `cw mcp` runs a stdio MCP server that talks to the local daemon over a user-owned Unix socket.
+* **MCP-native bridge**: `ctxpane mcp` runs a stdio MCP server that talks to the local daemon over a user-owned Unix socket.
 * **Privacy by default**: Local-only storage, denylisted apps, concealed clipboard handling, secret redaction/masking, and retention limits.
 * **Linux-first, KDE Plasma primary**: Targets KDE Plasma, with best-effort generic Wayland/X11 capability reporting behind a common adapter interface.
 
@@ -45,33 +45,33 @@ cd ctxpane
 cargo install --path .
 ```
 
-This installs both `cw` and `ctxpane`.
+This installs both `ctxpane` and `ctxpane`.
 
 ### Start the daemon
 
 ```bash
-cw daemon
+ctxpane daemon
 ```
 
 ### Check status
 
 ```bash
-cw status
+ctxpane status
 ```
 
 ### Push a scratchpad note
 
 ```bash
-echo "Investigate borrow checker error in parser" | cw pad push parser-notes
+echo "Investigate borrow checker error in parser" | ctxpane pad push parser-notes
 ```
 
-`cw status`, `cw clear`, and `cw mcp` require a running daemon. `cw pad push` writes the scratchpad file directly.
+`ctxpane status`, `ctxpane clear`, and `ctxpane mcp` require a running daemon. `ctxpane pad push` writes the scratchpad file directly.
 
 ---
 
 ## MCP Setup
 
-`cw mcp` is a stdio MCP bridge. It connects to the local CtxPane daemon over `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET`).
+`ctxpane mcp` is a stdio MCP bridge. It connects to the local CtxPane daemon over `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET`).
 
 ### Claude Desktop / generic stdio MCP config
 
@@ -79,7 +79,7 @@ echo "Investigate borrow checker error in parser" | cw pad push parser-notes
 {
   "mcpServers": {
     "ctxpane": {
-      "command": "cw",
+      "command": "ctxpane",
       "args": ["mcp"]
     }
   }
@@ -94,7 +94,7 @@ echo "Investigate borrow checker error in parser" | cw pad push parser-notes
     "servers": {
       "ctxpane": {
         "type": "stdio",
-        "command": "cw",
+        "command": "ctxpane",
         "args": ["mcp"]
       }
     }
@@ -102,7 +102,7 @@ echo "Investigate borrow checker error in parser" | cw pad push parser-notes
 }
 ```
 
-Adjust the config shape to your host's MCP schema; the important part is running `cw mcp` as a stdio server.
+Adjust the config shape to your host's MCP schema; the important part is running `ctxpane mcp` as a stdio server.
 
 ### MCP Resources
 
@@ -129,17 +129,17 @@ See [`docs/mcp-host-config.md`](docs/mcp-host-config.md) for host configuration 
 ## CLI
 
 ```bash
-cw daemon                 # start local daemon
-cw mcp                    # start stdio MCP bridge (requires daemon)
-cw status                 # show store/capability status (requires daemon)
-cw clear                  # clear all context (requires daemon)
-cw clear --clipboard      # clear clipboard items
-cw clear --windows        # clear window events
-cw clear --scratchpads    # clear scratchpad index entries
-cw pad push <name>        # write stdin to a scratchpad markdown file
+ctxpane daemon                 # start local daemon
+ctxpane mcp                    # start stdio MCP bridge (requires daemon)
+ctxpane status                 # show store/capability status (requires daemon)
+ctxpane clear                  # clear all context (requires daemon)
+ctxpane clear --clipboard      # clear clipboard items
+ctxpane clear --windows        # clear window events
+ctxpane clear --scratchpads    # clear scratchpad index entries
+ctxpane pad push <name>        # write stdin to a scratchpad markdown file
 ```
 
-Both `ctxpane` and `cw` point to the same binary.
+Both `ctxpane` and `ctxpane` point to the same binary.
 
 ---
 
@@ -208,12 +208,12 @@ See the design spec for the full threat model and guardrails: [`docs/superpowers
                                  │ stdio JSON-RPC
                                  ▼
                   ┌──────────────────────────────┐
-                  │        `cw mcp` bridge       │
+                  │        `ctxpane mcp` bridge       │
                   └──────────────┬───────────────┘
                                  │ Unix domain socket
                                  ▼
 ┌────────────────────────────────────────────────────────────────┐
-│                      `cw daemon` / CtxPane                    │
+│                      `ctxpane daemon` / CtxPane                    │
 │  • Clipboard/focus adapters   • Privacy & redaction pipeline   │
 │  • Scratchpad watcher         • SQLite/FTS5 or in-memory store │
 └────────────────────────────────────────────────────────────────┘
