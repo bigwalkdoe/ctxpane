@@ -19,6 +19,41 @@ pub struct PrivacyPipeline {
     excluded_apps: Vec<String>,
 }
 
+/// Best-effort incognito/private-browsing detection from app ID and window title.
+/// Returns true if the window title or app name strongly suggests a private
+/// browsing session. This is heuristic and may miss some cases; the denylist
+/// remains the reliable control.
+pub fn detect_incognito(source_app: &str, window_title: &str) -> bool {
+    let app = source_app.to_lowercase();
+    let title = window_title.to_lowercase();
+    // Chrome / Chromium / Edge / Brave: "Incognito" in title
+    if title.contains("incognito") {
+        return true;
+    }
+    // Firefox / LibreWolf: "Private Browsing" in title
+    if title.contains("private browsing") {
+        return true;
+    }
+    // Safari: "Private" browsing window title pattern
+    if (app.contains("safari") || app.contains("webkit")) && title.contains("private") {
+        return true;
+    }
+    // Edge InPrivate
+    if title.contains("inprivate") {
+        return true;
+    }
+    // Generic: window title contains "private" for known browsers
+    let is_browser = app.contains("chrome")
+        || app.contains("chromium")
+        || app.contains("firefox")
+        || app.contains("brave")
+        || app.contains("edge")
+        || app.contains("safari")
+        || app.contains("opera")
+        || app.contains("vivaldi");
+    is_browser && (title.contains("private") || title.contains("incognito"))
+}
+
 impl PrivacyPipeline {
     pub fn new(cfg: &Config) -> Self {
         Self {
@@ -54,5 +89,36 @@ impl PrivacyPipeline {
         }
 
         PrivacyDecision::Allow(content.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_chrome_incognito() {
+        assert!(detect_incognito(
+            "google-chrome",
+            "Secret - Google Chrome (Incognito)"
+        ));
+    }
+
+    #[test]
+    fn detects_firefox_private() {
+        assert!(detect_incognito(
+            "firefox",
+            "Mozilla Firefox (Private Browsing)"
+        ));
+    }
+
+    #[test]
+    fn detects_edge_inprivate() {
+        assert!(detect_incognito("msedge", "Bing - InPrivate"));
+    }
+
+    #[test]
+    fn normal_window_not_incognito() {
+        assert!(!detect_incognito("firefox", "GitHub - Mozilla Firefox"));
     }
 }

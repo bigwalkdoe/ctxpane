@@ -80,6 +80,8 @@ pub struct ScratchpadConfig {
     pub directory: String,
     #[serde(default = "default_auto_expire_hours")]
     pub auto_expire_hours: u64,
+    #[serde(default)]
+    pub delete_files_on_expiry: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -144,6 +146,7 @@ impl Default for ScratchpadConfig {
         Self {
             directory: default_scratchpad_directory(),
             auto_expire_hours: default_auto_expire_hours(),
+            delete_files_on_expiry: false,
         }
     }
 }

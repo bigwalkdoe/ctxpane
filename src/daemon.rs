@@ -274,11 +274,18 @@ impl Daemon {
                         .unwrap_or_default();
                     if !primary_text.is_empty() && primary_text != last {
                         last = primary_text.clone();
-                        let ev = crate::model::ClipboardEvent::text(
+                        let mut ev = crate::model::ClipboardEvent::text(
                             "clipboard-primary",
                             "",
                             &primary_text,
                         );
+                        let (cur_app, cur_title) = {
+                            let w = state2.current_window.lock().unwrap();
+                            w.as_ref()
+                                .map(|w| (w.app_id.clone(), w.window_title.clone()))
+                                .unwrap_or_default()
+                        };
+                        ev.incognito = crate::privacy::detect_incognito(&cur_app, &cur_title);
                         state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
                     }
                     let out = tokio::process::Command::new("wl-paste")
@@ -329,7 +336,14 @@ impl Daemon {
                     if let Some(text) = crate::adapters::macos::capture_clipboard_macos() {
                         if !text.is_empty() && text != last {
                             last = text.clone();
-                            let ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                            let mut ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                            let (cur_app, cur_title) = {
+                                let w = state2.current_window.lock().unwrap();
+                                w.as_ref()
+                                    .map(|w| (w.app_id.clone(), w.window_title.clone()))
+                                    .unwrap_or_default()
+                            };
+                            ev.incognito = crate::privacy::detect_incognito(&cur_app, &cur_title);
                             state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
                         }
                     }
@@ -357,7 +371,14 @@ impl Daemon {
                     if let Some(text) = crate::adapters::windows::capture_clipboard_windows() {
                         if !text.is_empty() && text != last {
                             last = text.clone();
-                            let ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                            let mut ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                            let (cur_app, cur_title) = {
+                                let w = state2.current_window.lock().unwrap();
+                                w.as_ref()
+                                    .map(|w| (w.app_id.clone(), w.window_title.clone()))
+                                    .unwrap_or_default()
+                            };
+                            ev.incognito = crate::privacy::detect_incognito(&cur_app, &cur_title);
                             state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
                         }
                     }

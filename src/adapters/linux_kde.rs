@@ -99,10 +99,24 @@ pub fn probe_capabilities() -> Result<AdapterCapabilities> {
     };
     caps.focus = caps.clipboard.clone();
     if caps.clipboard == CapabilityState::Unknown {
-        caps.notes.push(
-            "KDE capture requires session DBus/KWin interfaces; runtime probe determines availability"
-                .to_string(),
-        );
+        // Version-specific KWin focus observability: probe qdbus-qt6.
+        let kwin_ok = std::process::Command::new("qdbus-qt6")
+            .args(["org.kde.KWin", "/KWin", "queryWindowInfo"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false);
+        if kwin_ok {
+            caps.notes.push(
+                "KDE capture available: KWin queryWindowInfo responds (version-specific probe OK)"
+                    .to_string(),
+            );
+        } else {
+            caps.focus = CapabilityState::Unsupported;
+            caps.notes.push(
+                "KDE focus unavailable: KWin queryWindowInfo not responding (version-specific)"
+                    .to_string(),
+            );
+        }
     }
     Ok(caps)
 }
@@ -121,7 +135,7 @@ pub fn normalize_clipboard_text(
         mime_type: "text/plain".to_string(),
         content: Some(content),
         concealed,
-        incognito: false,
+        incognito: crate::privacy::detect_incognito(source_app, window_title),
     }
 }
 

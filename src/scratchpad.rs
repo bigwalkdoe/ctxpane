@@ -9,6 +9,7 @@ use std::sync::mpsc as std_mpsc;
 pub struct ScratchpadManager {
     dir: PathBuf,
     auto_expire_hours: u64,
+    delete_files_on_expiry: bool,
 }
 
 impl ScratchpadManager {
@@ -16,7 +17,13 @@ impl ScratchpadManager {
         Self {
             dir: dir.into(),
             auto_expire_hours,
+            delete_files_on_expiry: false,
         }
+    }
+
+    pub fn with_delete_files_on_expiry(mut self, delete: bool) -> Self {
+        self.delete_files_on_expiry = delete;
+        self
     }
 
     pub fn dir(&self) -> &Path {
@@ -72,7 +79,12 @@ impl ScratchpadManager {
         for pad in pads {
             if pad.updated_at < cutoff {
                 store.delete_scratchpad(&pad.name)?;
-                // Default: leave physical .md files on disk.
+                if self.delete_files_on_expiry {
+                    let path = PathBuf::from(&pad.path);
+                    if path.exists() {
+                        let _ = std::fs::remove_file(&path);
+                    }
+                }
             }
         }
         Ok(())
@@ -100,4 +112,66 @@ impl ScratchpadManager {
 
 pub fn is_valid_pad_name(name: &str) -> bool {
     !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::sqlite::SqliteStore;
+    use std::fs;
+
+    #[test]
+    fn apply_expiry_deletes_store_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SqliteStore::open_memory().unwrap();
+        let path = dir.path().join("old.md");
+        fs::write(&path, "content").unwrap();
+        // Force mtime to the past
+        let pad = Scratchpad {
+            name: "old".to_string(),
+            path: path.to_string_lossy().to_string(),
+            content: "content".to_string(),
+            updated_at: chrono::Utc::now() - chrono::Duration::hours(48),
+        };
+        store.upsert_scratchpad(&pad).unwrap();
+        let mgr = ScratchpadManager::new(dir.path(), 1);
+        mgr.apply_expiry(&store).unwrap();
+        assert!(store.list_scratchpads().unwrap().is_empty());
+    }
+
+    #[test]
+    fn apply_expiry_deletes_file_when_configured() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SqliteStore::open_memory().unwrap();
+        let path = dir.path().join("old.md");
+        fs::write(&path, "content").unwrap();
+        let pad = Scratchpad {
+            name: "old".to_string(),
+            path: path.to_string_lossy().to_string(),
+            content: "content".to_string(),
+            updated_at: chrono::Utc::now() - chrono::Duration::hours(48),
+        };
+        store.upsert_scratchpad(&pad).unwrap();
+        let mgr = ScratchpadManager::new(dir.path(), 1).with_delete_files_on_expiry(true);
+        mgr.apply_expiry(&store).unwrap();
+        assert!(!path.exists(), "file should be deleted when configured");
+    }
+
+    #[test]
+    fn apply_expiry_keeps_file_by_default() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SqliteStore::open_memory().unwrap();
+        let path = dir.path().join("old.md");
+        fs::write(&path, "content").unwrap();
+        let pad = Scratchpad {
+            name: "old".to_string(),
+            path: path.to_string_lossy().to_string(),
+            content: "content".to_string(),
+            updated_at: chrono::Utc::now() - chrono::Duration::hours(48),
+        };
+        store.upsert_scratchpad(&pad).unwrap();
+        let mgr = ScratchpadManager::new(dir.path(), 1);
+        mgr.apply_expiry(&store).unwrap();
+        assert!(path.exists(), "file should remain by default");
+    }
 }
