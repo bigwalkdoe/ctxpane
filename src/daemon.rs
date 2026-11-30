@@ -209,6 +209,39 @@ impl Daemon {
                     .enforce_retention(chrono::Utc::now(), &state.config);
             }
         });
+        // Best-effort clipboard polling capture (Linux).
+        let state2 = self.state.clone();
+        let _clip = tokio::spawn(async move {
+            let mut last = String::new();
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
+            loop {
+                interval.tick().await;
+                let out = tokio::process::Command::new("wl-paste")
+                    .arg("--no-newline")
+                    .output()
+                    .await;
+                let text = if let Ok(o) = out {
+                    if o.status.success() {
+                        String::from_utf8_lossy(&o.stdout).to_string()
+                    } else {
+                        let o2 = tokio::process::Command::new("xclip")
+                            .args(["-o", "-selection", "clipboard"])
+                            .output()
+                            .await;
+                        o2.ok()
+                            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+                            .unwrap_or_default()
+                    }
+                } else {
+                    String::new()
+                };
+                if !text.is_empty() && text != last {
+                    last = text.clone();
+                    let ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                    state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
+                }
+            }
+        });
         crate::ipc::server::serve(self.state.clone(), &self.socket, shutdown).await
     }
 }
