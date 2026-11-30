@@ -246,6 +246,17 @@ impl Daemon {
             let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
             loop {
                 interval.tick().await;
+                // primary selection (middle-click) support
+                let out_primary = tokio::process::Command::new("wl-paste")
+                    .args(["--primary", "--no-newline"])
+                    .output()
+                    .await;
+                let primary_text = out_primary.ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
+                if !primary_text.is_empty() && primary_text != last {
+                    last = primary_text.clone();
+                    let ev = crate::model::ClipboardEvent::text("clipboard-primary", "", &primary_text);
+                    state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
+                }
                 let out = tokio::process::Command::new("wl-paste")
                     .arg("--no-newline")
                     .output()
