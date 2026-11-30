@@ -22,7 +22,7 @@
 ## Review Focus
 
 - **CI workflow missing Rust components** - a push/PR run should install `rustfmt` and `clippy` before running checks; otherwise CI fails with "no such command".
-- **Release artifact contents drift** - tagged release should include `cw`, `ctxpane`, `README.md`, `LICENSE`, and key docs, with a `.sha256` checksum; missing files make releases unusable.
+- **Release artifact contents drift** - tagged release should include `ctxpane`, `ctxpane`, `README.md`, `LICENSE`, and key docs, with a `.sha256` checksum; missing files make releases unusable.
 - **Systemd hardening breaks user paths** - added directives must not prevent access to `$XDG_RUNTIME_DIR`, `~/.config/ctxpane`, or `~/.local/share/ctxpane`.
 - **Workflow smoke tests give false confidence** - tests should assert key workflow strings (triggers, commands, artifact names) so accidental deletions/renames are caught by `cargo test -q`.
 - **Socket permission/security claim drift** - docs/tests must continue to state/enforce user-owned `0600` socket behavior; no permission relaxation.

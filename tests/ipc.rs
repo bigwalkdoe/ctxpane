@@ -16,7 +16,7 @@ async fn missing_daemon_returns_actionable_error() {
         .await
         .unwrap_err()
         .to_string();
-    assert!(err.contains("cw daemon"));
+    assert!(err.contains("ctxpane daemon"));
 }
 
 #[tokio::test]

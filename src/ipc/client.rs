@@ -10,7 +10,7 @@ async fn send_request<T: serde::de::DeserializeOwned>(
 ) -> Result<T> {
     let mut stream = UnixStream::connect(socket).await.map_err(|e| {
         anyhow::anyhow!(
-            "ctxpane daemon is not running or socket unavailable at {}: {e}. Start it with `cw daemon`.",
+            "ctxpane daemon is not running or socket unavailable at {}: {e}. Start it with `ctxpane daemon`.",
             socket.display()
         )
     })?;

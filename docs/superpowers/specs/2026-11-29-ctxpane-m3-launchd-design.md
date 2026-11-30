@@ -55,7 +55,7 @@ Complete the Milestone 3 "service templates" requirement by adding a macOS Launc
 ### Plist template
 
 - `Label`: `io.ctxpane.daemon`
-- `ProgramArguments`: absolute placeholder path to `cw` plus `daemon`; docs instruct user to edit.
+- `ProgramArguments`: absolute placeholder path to `ctxpane` plus `daemon`; docs instruct user to edit.
 - `RunAtLoad`: `true`
 - `KeepAlive`: `true` (simple restart behavior; document)
 - `ProcessType`: `Background`
@@ -73,7 +73,7 @@ Complete the Milestone 3 "service templates" requirement by adding a macOS Launc
 
 ### Tests
 
-Smoke tests assert plist exists and contains required keys/strings (`Label`, `io.ctxpane.daemon`, `ProgramArguments`, `cw`, `daemon`, `RunAtLoad`, `KeepAlive`). README/docs presence can be covered by simple file assertions where useful.
+Smoke tests assert plist exists and contains required keys/strings (`Label`, `io.ctxpane.daemon`, `ProgramArguments`, `ctxpane`, `daemon`, `RunAtLoad`, `KeepAlive`). README/docs presence can be covered by simple file assertions where useful.
 
 ## Risks
 

@@ -9,7 +9,7 @@ fn systemd_user_unit_exists() {
     let path = repo_root().join("contrib/systemd/user/ctxpane.service");
     let content = std::fs::read_to_string(&path).expect("service unit should exist");
     assert!(content.contains("ExecStart="));
-    assert!(content.contains("cw daemon"));
+    assert!(content.contains("ctxpane daemon"));
     assert!(content.contains("WantedBy=default.target"));
 }
 

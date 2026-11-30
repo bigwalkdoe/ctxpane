@@ -2,7 +2,7 @@
 
 ## Automated release (GitHub Actions)
 
-Pushing a tag matching `v*` triggers `.github/workflows/release.yml`. The workflow builds the Linux x86_64 release, packages `cw`, `ctxpane`, README/LICENSE, and key docs, generates a SHA256 checksum, and publishes a GitHub Release.
+Pushing a tag matching `v*` triggers `.github/workflows/release.yml`. The workflow builds the Linux x86_64 release, packages `ctxpane`, `ctxpane`, README/LICENSE, and key docs, generates a SHA256 checksum, and publishes a GitHub Release.
 
 ```bash
 git tag vX.Y.Z
@@ -32,4 +32,4 @@ git push origin vX.Y.Z
 cargo install --path .
 ```
 
-This installs `cw` and `ctxpane` into `~/.cargo/bin/` by default.
+This installs `ctxpane` and `ctxpane` into `~/.cargo/bin/` by default.

@@ -2,7 +2,7 @@
 
 ## Intent and why
 
-CtxPane (`ctxpane` / `cw`) is a local-first background daemon that passively captures recent working context - clipboard history, active window/focus transitions, and temporary scratchpads - and exposes it to MCP-compatible AI clients (Claude Desktop, Cursor, OpenCode, local CLI agents) through standard MCP resources and tools.
+CtxPane (`ctxpane` / `ctxpane`) is a local-first background daemon that passively captures recent working context - clipboard history, active window/focus transitions, and temporary scratchpads - and exposes it to MCP-compatible AI clients (Claude Desktop, Cursor, OpenCode, local CLI agents) through standard MCP resources and tools.
 
 The problem: agents working locally need context scattered across terminals, browsers, editors, and notes. Today users manually copy, switch windows, and paste. CtxPane removes that friction by making recent local context queryable without manual transfer.
 
@@ -25,7 +25,7 @@ The problem: agents working locally need context scattered across terminals, bro
 - **Retention:** default 4 hours or 100 clipboard items, FIFO/TTL eviction; optional `--ephemeral` keeps SQLite in `:memory:` with zero disk writes.
 - **Privacy:** never index denylisted apps, concealed clipboard types, or detected secrets (drop or mask per config).
 - **Milestone 1 Linux priority:** KDE Plasma first; other Linux compositors/environments best-effort.
-- **Stack (as specified):** Rust single static binary (`ctxpane` and `cw` entrypoints), `rmcp` for MCP, `rusqlite` bundled with FTS5, `tokio` async IPC/runtime.
+- **Stack (as specified):** Rust single static binary (`ctxpane` and `ctxpane` entrypoints), `rmcp` for MCP, `rusqlite` bundled with FTS5, `tokio` async IPC/runtime.
 
 ## Approaches
 
@@ -208,7 +208,7 @@ Capability reporting: daemon exposes adapter capabilities in status/diagnostics 
 - `cw pad push <name>` - read stdin, write/replace named scratchpad.
 - `cw clear [--clipboard|--windows|--scratchpads]` - purge selected scope.
 
-`ctxpane` and `cw` are entrypoints to the same binary.
+`ctxpane` and `ctxpane` are entrypoints to the same binary.
 
 ## Configuration
 
@@ -267,7 +267,7 @@ Config behavior:
 ## Milestones
 
 ### Milestone 1 - Core Daemon & CLI (Linux KDE-first)
-- Rust workspace/binary skeleton (`ctxpane`, `cw`).
+- Rust workspace/binary skeleton (`ctxpane`, `ctxpane`).
 - Config loading, runtime dirs, logging.
 - SQLite store (WAL + memory), FTS5, retention/eviction.
 - Privacy pipeline: denylist, concealed markers where available, secret redaction, dedupe.

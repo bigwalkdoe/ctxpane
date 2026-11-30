@@ -5,7 +5,7 @@ CtxPane Milestone 2 exposes a stdio MCP bridge via `cw mcp`. The bridge connects
 ## Prerequisites
 
 - Start the daemon: `cw daemon`
-- Ensure `cw` is on `PATH` for the MCP host process.
+- Ensure `ctxpane` is on `PATH` for the MCP host process.
 
 If the daemon is not running, `cw mcp` exits with an actionable error telling you to start `cw daemon`.
 

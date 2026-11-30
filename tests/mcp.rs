@@ -5,7 +5,7 @@ async fn mcp_module_exposes_run_stdio() {
         .await
         .unwrap_err()
         .to_string();
-    assert!(err.contains("cw daemon") || err.to_lowercase().contains("socket"));
+    assert!(err.contains("ctxpane daemon") || err.to_lowercase().contains("socket"));
 }
 
 #[tokio::test]

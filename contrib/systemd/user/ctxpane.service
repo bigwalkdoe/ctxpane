@@ -4,7 +4,7 @@ After=default.target
 
 [Service]
 Type=simple
-ExecStart=%h/.cargo/bin/cw daemon
+ExecStart=%h/.cargo/bin/ctxpane daemon
 Restart=on-failure
 RestartSec=2
 Environment=RUST_LOG=info

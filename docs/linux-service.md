@@ -4,7 +4,7 @@ CtxPane can run as a systemd user service.
 
 ## Install
 
-1. Build or install `cw`:
+1. Build or install `ctxpane`:
    ```bash
    cargo install --path .
    ```
@@ -13,7 +13,7 @@ CtxPane can run as a systemd user service.
    mkdir -p ~/.config/systemd/user
    cp contrib/systemd/user/ctxpane.service ~/.config/systemd/user/
    ```
-3. If `cw` is not at `~/.cargo/bin/cw`, edit `ExecStart=` in the copied unit.
+3. If `ctxpane` is not at `~/.cargo/bin/cw`, edit `ExecStart=` in the copied unit.
 4. Enable and start:
    ```bash
    systemctl --user daemon-reload

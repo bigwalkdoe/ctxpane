@@ -33,7 +33,7 @@ The goal is to make the repository safer to change and easier to release without
 ### 1. GitHub Actions CI + simple tag release + targeted hardening (chosen)
 
 - **CI:** `.github/workflows/ci.yml` runs on `push` to `main` and `pull_request`. Installs stable Rust with `rustfmt` and `clippy` components. Runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test -q`.
-- **Release:** `.github/workflows/release.yml` triggers on tags matching `v*`. Builds `cargo build --release`, packages `cw`, `ctxpane`, `README.md`, `LICENSE`, and relevant docs into a Linux x86_64 tarball, generates SHA256 checksum, and publishes a GitHub Release with artifacts.
+- **Release:** `.github/workflows/release.yml` triggers on tags matching `v*`. Builds `cargo build --release`, packages `ctxpane`, `ctxpane`, `README.md`, `LICENSE`, and relevant docs into a Linux x86_64 tarball, generates SHA256 checksum, and publishes a GitHub Release with artifacts.
 - **Hardening/docs:** keep systemd unit compatible; add only safe hardening directives (e.g., `UMask=0077`) after verifying no path conflicts. Add/extend tests for service unit and security expectations. Document threat model and operational security boundaries.
 - **Tradeoff:** simple, auditable, verifiable now. Linux-only release artifacts initially.
 
@@ -73,7 +73,7 @@ File: `.github/workflows/release.yml`
   - checkout
   - install Rust stable
   - `cargo build --release`
-  - package `dist/ctxpane-${tag}-linux-x86_64.tar.gz` containing `cw`, `ctxpane`, `README.md`, `LICENSE`, `docs/linux-service.md`, `docs/mcp-host-config.md`
+  - package `dist/ctxpane-${tag}-linux-x86_64.tar.gz` containing `ctxpane`, `ctxpane`, `README.md`, `LICENSE`, `docs/linux-service.md`, `docs/mcp-host-config.md`
   - generate `.sha256`
   - create GitHub Release and upload artifacts via `softprops/action-gh-release`
 
