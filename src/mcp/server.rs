@@ -14,7 +14,7 @@ use serde::Deserialize;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone)]
-pub struct ClipwakeMcp {
+pub struct CtxpaneMcp {
     socket: PathBuf,
     #[allow(dead_code)]
     tool_router: ToolRouter<Self>,
@@ -62,7 +62,7 @@ pub struct ContextBundleArgs {
     pub max_chars: Option<usize>,
 }
 
-impl ClipwakeMcp {
+impl CtxpaneMcp {
     pub fn new(socket: PathBuf) -> Self {
         Self {
             socket,
@@ -100,7 +100,7 @@ fn resource_text(uri: &str, text: String) -> ReadResourceResult {
 }
 
 #[tool_router]
-impl ClipwakeMcp {
+impl CtxpaneMcp {
     #[tool(
         description = "Search recent CtxPane context across clipboard, windows, and scratchpads."
     )]
@@ -227,9 +227,9 @@ impl ClipwakeMcp {
 }
 
 #[prompt_router]
-impl ClipwakeMcp {}
+impl CtxpaneMcp {}
 
-impl ClipwakeMcp {
+impl CtxpaneMcp {
     #[prompt]
     async fn explain_last_error(&self) -> std::result::Result<GetPromptResult, ErrorData> {
         Ok(GetPromptResult::new(vec![PromptMessage::new_text(
@@ -240,7 +240,7 @@ impl ClipwakeMcp {
 }
 
 #[prompt_handler(router = self.prompt_router)]
-impl ServerHandler for ClipwakeMcp {
+impl ServerHandler for CtxpaneMcp {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(
             ServerCapabilities::builder()
@@ -360,7 +360,7 @@ async fn read_resource_uri(socket: &std::path::Path, uri: &str) -> Result<ReadRe
 pub async fn run_stdio(socket: PathBuf) -> Result<()> {
     // Verify daemon is reachable before starting MCP stdio transport.
     crate::ipc::client::status(&socket).await?;
-    let service = ClipwakeMcp::new(socket)
+    let service = CtxpaneMcp::new(socket)
         .serve(rmcp::transport::stdio())
         .await?;
     service.waiting().await?;
