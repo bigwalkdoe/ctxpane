@@ -56,7 +56,8 @@ impl SqliteStore {
                 sha256 TEXT NOT NULL,
                 byte_size INTEGER,
                 dimensions TEXT,
-                thumbnail_hash TEXT
+                thumbnail_hash TEXT,
+                session_id TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_clipboard_ts ON clipboard_items(timestamp DESC);
 
@@ -66,7 +67,8 @@ impl SqliteStore {
                 duration_sec INTEGER NOT NULL,
                 app_name TEXT NOT NULL,
                 app_id TEXT NOT NULL,
-                window_title TEXT NOT NULL
+                window_title TEXT NOT NULL,
+                session_id TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_window_ts ON window_events(focused_at DESC);
 
@@ -96,8 +98,8 @@ impl SqliteStore {
         let conn = self.conn.lock().unwrap();
         conn.execute(
             r#"INSERT OR REPLACE INTO clipboard_items
-               (id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"#,
+               (id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash, session_id)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"#,
             params![
                 item.id,
                 item.timestamp.to_rfc3339(),
@@ -110,6 +112,7 @@ impl SqliteStore {
                 item.byte_size.map(|v| v as i64),
                 item.dimensions,
                 item.thumbnail_hash,
+                item.session_id,
             ],
         ).context("insert clipboard item")?;
         conn.execute("DELETE FROM clipboard_fts WHERE id = ?1", params![item.id])
@@ -125,7 +128,7 @@ impl SqliteStore {
     pub fn get_clipboard(&self, id: &str) -> Result<Option<ClipboardItem>> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare(
-            r#"SELECT id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash
+            r#"SELECT id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash, session_id
                FROM clipboard_items WHERE id = ?1"#,
         )?;
         let row = stmt
@@ -144,6 +147,7 @@ impl SqliteStore {
                     dimensions: row.get(9)?,
                     thumbnail_hash: row.get(10)?,
                     content_type: None,
+                    session_id: row.get(11).ok(),
                 })
             })
             .optional()?;
@@ -153,7 +157,7 @@ impl SqliteStore {
     pub fn latest_clipboard(&self) -> Result<Option<ClipboardItem>> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare(
-            r#"SELECT id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash
+            r#"SELECT id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash, session_id
                FROM clipboard_items ORDER BY timestamp DESC LIMIT 1"#,
         )?;
         let row = stmt
@@ -172,6 +176,7 @@ impl SqliteStore {
                     dimensions: row.get(9)?,
                     thumbnail_hash: row.get(10)?,
                     content_type: None,
+                    session_id: row.get(11).ok(),
                 })
             })
             .optional()?;
@@ -181,7 +186,7 @@ impl SqliteStore {
     pub fn recent_clipboard(&self, limit: usize) -> Result<Vec<ClipboardItem>> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare(
-            r#"SELECT id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash
+            r#"SELECT id, timestamp, source_app, window_title, mime_type, content, char_count, sha256, byte_size, dimensions, thumbnail_hash, session_id
                FROM clipboard_items ORDER BY timestamp DESC LIMIT ?1"#,
         )?;
         let rows = stmt.query_map(params![limit as i64], |row| {
@@ -199,6 +204,7 @@ impl SqliteStore {
                 dimensions: row.get(9)?,
                 thumbnail_hash: row.get(10)?,
                 content_type: None,
+                session_id: row.get(11).ok(),
             })
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()
@@ -208,8 +214,8 @@ impl SqliteStore {
     pub fn insert_window_event(&self, event: &WindowEvent) -> Result<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute(
-            r#"INSERT OR REPLACE INTO window_events (id, focused_at, duration_sec, app_name, app_id, window_title)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?6)"#,
+            r#"INSERT OR REPLACE INTO window_events (id, focused_at, duration_sec, app_name, app_id, window_title, session_id)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"#,
             params![
                 event.id,
                 event.focused_at.to_rfc3339(),
@@ -217,6 +223,7 @@ impl SqliteStore {
                 event.app_name,
                 event.app_id,
                 event.window_title,
+                event.session_id,
             ],
         )?;
         conn.execute("DELETE FROM window_fts WHERE id = ?1", params![event.id])
@@ -231,7 +238,7 @@ impl SqliteStore {
     pub fn recent_windows(&self, limit: usize) -> Result<Vec<WindowEvent>> {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare(
-            r#"SELECT id, focused_at, duration_sec, app_name, app_id, window_title
+            r#"SELECT id, focused_at, duration_sec, app_name, app_id, window_title, session_id
                FROM window_events ORDER BY focused_at DESC LIMIT ?1"#,
         )?;
         let rows = stmt.query_map(params![limit as i64], |row| {
@@ -243,6 +250,7 @@ impl SqliteStore {
                 app_name: row.get(3)?,
                 app_id: row.get(4)?,
                 window_title: row.get(5)?,
+                session_id: row.get(6).ok(),
             })
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()

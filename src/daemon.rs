@@ -17,6 +17,8 @@ pub struct DaemonState {
     pub current_window: Mutex<Option<WindowEvent>>,
     pub latest_clipboard: Mutex<Option<ClipboardItem>>,
     pub image_cache: Mutex<HashMap<String, (Vec<u8>, Instant)>>,
+    pub current_session_id: Mutex<Option<String>>,
+    pub last_event_at: Mutex<Option<chrono::DateTime<chrono::Utc>>>,
 }
 
 impl DaemonState {
@@ -32,6 +34,8 @@ impl DaemonState {
             current_window: Mutex::new(None),
             latest_clipboard: Mutex::new(None),
             image_cache: Mutex::new(HashMap::new()),
+            current_session_id: Mutex::new(None),
+            last_event_at: Mutex::new(None),
         }
     }
 
@@ -70,7 +74,19 @@ impl DaemonState {
         None
     }
 
+    fn current_session(&self) -> String {
+        let now = chrono::Utc::now();
+        let mut last = self.last_event_at.lock().unwrap();
+        let mut sid = self.current_session_id.lock().unwrap();
+        if last.map(|t| (now - t).num_seconds() > 300).unwrap_or(true) {
+            *sid = Some(ulid::Ulid::new().to_string());
+        }
+        *last = Some(now);
+        sid.clone().unwrap()
+    }
+
     pub fn ingest_event(&self, event: AdapterEvent) {
+        let session_id = self.current_session();
         match event {
             AdapterEvent::Clipboard(ev) => {
                 // Honor concealed clipboard markers.
@@ -105,6 +121,7 @@ impl DaemonState {
                         let mut item =
                             ClipboardItem::new_text(&ev.source_app, &ev.window_title, &text);
                         item.mime_type = ev.mime_type.clone();
+                        item.session_id = Some(session_id.clone());
                         if crate::privacy::dedupe::exceeds_max_item_bytes(
                             &text,
                             self.config.storage.max_item_bytes,
@@ -145,6 +162,7 @@ impl DaemonState {
                     app_name: fev.app_name,
                     app_id: fev.app_id,
                     window_title: title,
+                    session_id: Some(session_id.clone()),
                 };
                 let _ = self.store.insert_window_event(&we);
                 let _ = self

@@ -62,6 +62,7 @@ pub struct ClipboardItem {
     pub dimensions: Option<String>,
     pub thumbnail_hash: Option<String>,
     pub content_type: Option<String>,
+    pub session_id: Option<String>,
 }
 
 impl ClipboardItem {
@@ -83,6 +84,7 @@ impl ClipboardItem {
             dimensions: None,
             thumbnail_hash: None,
             content_type: Some(classify_content_type(content)),
+            session_id: None,
         }
     }
 }
@@ -95,6 +97,7 @@ pub struct WindowEvent {
     pub app_name: String,
     pub app_id: String,
     pub window_title: String,
+    pub session_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

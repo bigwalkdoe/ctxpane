@@ -32,6 +32,19 @@ pub enum Command {
         /// Host: opencode, claude, or cursor
         host: String,
     },
+    /// Manage systemd user service
+    Service {
+        #[command(subcommand)]
+        command: ServiceCommand,
+    },
+}
+
+#[derive(Debug, clap::Subcommand)]
+pub enum ServiceCommand {
+    /// Install and enable systemd user unit
+    Install,
+    /// Uninstall systemd user unit
+    Uninstall,
 }
 
 #[derive(Debug, Args)]
@@ -72,6 +85,10 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         },
         Command::Clear(args) => run_clear(args).await,
         Command::McpConfig { host } => run_mcp_config(&host),
+        Command::Service { command } => match command {
+            ServiceCommand::Install => run_service_install(),
+            ServiceCommand::Uninstall => run_service_uninstall(),
+        },
     }
 }
 
@@ -135,6 +152,29 @@ fn run_mcp_config(host: &str) -> anyhow::Result<()> {
         other => anyhow::bail!("unknown host: {other} (opencode|claude|cursor)"),
     };
     println!("{}", serde_json::to_string_pretty(&snippet)?);
+    Ok(())
+}
+
+fn run_service_install() -> anyhow::Result<()> {
+    let dir = crate::runtime::config_dir().ok_or_else(|| anyhow::anyhow!("no config dir"))?;
+    let unit_dir = dir.parent().unwrap().join("systemd").join("user");
+    std::fs::create_dir_all(&unit_dir)?;
+    let path = unit_dir.join("ctxpane.service");
+    let content = "[Unit]\nDescription=CtxPane daemon\nAfter=graphical-session.target\n\n[Service]\nExecStart=ctxpane daemon\nRestart=on-failure\n\n[Install]\nWantedBy=default.target\n";
+    std::fs::write(&path, content)?;
+    println!("installed {}", path.display());
+    Ok(())
+}
+
+fn run_service_uninstall() -> anyhow::Result<()> {
+    let dir = crate::runtime::config_dir().ok_or_else(|| anyhow::anyhow!("no config dir"))?;
+    let path = dir.parent().unwrap().join("systemd").join("user").join("ctxpane.service");
+    if path.exists() {
+        std::fs::remove_file(&path)?;
+        println!("removed {}", path.display());
+    } else {
+        println!("not installed");
+    }
     Ok(())
 }
 
