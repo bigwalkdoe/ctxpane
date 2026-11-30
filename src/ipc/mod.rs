@@ -36,6 +36,7 @@ pub enum IpcRequest {
         query: String,
         source_type: crate::model::SourceType,
         since_minutes: u64,
+        content_type: Option<String>,
     },
     WriteScratchpad {
         name: String,

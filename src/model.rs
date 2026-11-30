@@ -61,6 +61,7 @@ pub struct ClipboardItem {
     pub byte_size: Option<usize>,
     pub dimensions: Option<String>,
     pub thumbnail_hash: Option<String>,
+    pub content_type: Option<String>,
 }
 
 impl ClipboardItem {
@@ -81,6 +82,7 @@ impl ClipboardItem {
             byte_size: None,
             dimensions: None,
             thumbnail_hash: None,
+            content_type: Some(classify_content_type(content)),
         }
     }
 }
@@ -142,4 +144,24 @@ impl ClipboardEvent {
             incognito: false,
         }
     }
+}
+
+pub fn classify_content_type(content: &str) -> String {
+    let t = content.trim();
+    if t.starts_with('{') || t.starts_with('[') {
+        return "json_payload".to_string();
+    }
+    if t.starts_with("http://") || t.starts_with("https://") {
+        return "url".to_string();
+    }
+    if t.contains("error[") || t.contains("Traceback") || t.contains("panic") {
+        return "stack_trace".to_string();
+    }
+    if t.starts_with("diff --git") || t.contains("@@ ") {
+        return "git_diff".to_string();
+    }
+    if t.starts_with("$ ") || t.contains("cargo ") || t.contains("npm ") {
+        return "shell_command".to_string();
+    }
+    "prose".to_string()
 }

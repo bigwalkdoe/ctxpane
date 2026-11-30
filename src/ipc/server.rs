@@ -88,6 +88,7 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
             query,
             source_type,
             since_minutes,
+            content_type: _,
         } => match state.store.search(&query, source_type, since_minutes) {
             Ok(hits) => ok(hits),
             Err(e) => err(e.to_string()),

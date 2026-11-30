@@ -125,6 +125,7 @@ pub async fn search_context(
     query: &str,
     source_type: crate::model::SourceType,
     since_minutes: u64,
+    content_type: Option<String>,
 ) -> Result<Vec<crate::model::SearchHit>> {
     send_request(
         socket,
@@ -132,6 +133,7 @@ pub async fn search_context(
             query: query.to_string(),
             source_type,
             since_minutes,
+            content_type,
         },
     )
     .await

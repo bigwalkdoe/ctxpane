@@ -143,6 +143,7 @@ impl SqliteStore {
                     byte_size: row.get::<_, Option<i64>>(8)?.map(|v| v as usize),
                     dimensions: row.get(9)?,
                     thumbnail_hash: row.get(10)?,
+                    content_type: None,
                 })
             })
             .optional()?;
@@ -170,6 +171,7 @@ impl SqliteStore {
                     byte_size: row.get::<_, Option<i64>>(8)?.map(|v| v as usize),
                     dimensions: row.get(9)?,
                     thumbnail_hash: row.get(10)?,
+                    content_type: None,
                 })
             })
             .optional()?;
@@ -196,6 +198,7 @@ impl SqliteStore {
                 byte_size: row.get::<_, Option<i64>>(8)?.map(|v| v as usize),
                 dimensions: row.get(9)?,
                 thumbnail_hash: row.get(10)?,
+                content_type: None,
             })
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()

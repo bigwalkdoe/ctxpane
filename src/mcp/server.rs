@@ -27,6 +27,8 @@ pub struct SearchContextArgs {
     pub source_type: Option<String>,
     /// Only include items from the last N minutes.
     pub since_minutes: Option<u64>,
+    /// Optional content type filter (stack_trace, git_diff, url, shell_command, json_payload, prose).
+    pub content_type: Option<String>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -103,6 +105,7 @@ impl ClipwakeMcp {
             &args.query,
             source_type,
             since_minutes,
+            args.content_type,
         )
         .await
         .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
@@ -346,6 +349,7 @@ pub async fn call_search_context(
         query,
         parse_source_type(Some(source_type)),
         since_minutes,
+        None,
     )
     .await?;
     Ok(serde_json::to_value(hits)?)
