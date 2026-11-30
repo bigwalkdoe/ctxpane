@@ -239,11 +239,24 @@ impl Daemon {
                     .enforce_retention(chrono::Utc::now(), &state.config);
             }
         });
-        // Best-effort clipboard polling capture (Linux).
+        // Best-effort clipboard polling capture (Linux). Mutter does not implement
+        // wlr-data-control, so `wl-paste --watch` is unavailable and polling is the
+        // only option. Each invocation creates a short-lived Wayland window, so the
+        // interval is configurable and capture can be disabled entirely.
         let state2 = self.state.clone();
+        let clipboard_enabled = self.state.config.capture.clipboard;
+        let poll_secs = self
+            .state
+            .config
+            .capture
+            .clipboard_poll_interval_seconds
+            .max(1);
         let _clip = tokio::spawn(async move {
+            if !clipboard_enabled {
+                return;
+            }
             let mut last = String::new();
-            let mut interval = tokio::time::interval(std::time::Duration::from_secs(1));
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(poll_secs));
             loop {
                 interval.tick().await;
                 // primary selection (middle-click) support

@@ -82,6 +82,15 @@ pub struct ScratchpadConfig {
     pub auto_expire_hours: u64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CaptureConfig {
+    #[serde(default = "default_true")]
+    pub clipboard: bool,
+    #[serde(default = "default_clipboard_poll_interval_seconds")]
+    pub clipboard_poll_interval_seconds: u64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -93,6 +102,8 @@ pub struct Config {
     pub window_tracker: WindowTrackerConfig,
     #[serde(default)]
     pub scratchpad: ScratchpadConfig,
+    #[serde(default)]
+    pub capture: CaptureConfig,
 }
 
 impl Default for StorageConfig {
@@ -133,6 +144,15 @@ impl Default for ScratchpadConfig {
         Self {
             directory: default_scratchpad_directory(),
             auto_expire_hours: default_auto_expire_hours(),
+        }
+    }
+}
+
+impl Default for CaptureConfig {
+    fn default() -> Self {
+        Self {
+            clipboard: true,
+            clipboard_poll_interval_seconds: default_clipboard_poll_interval_seconds(),
         }
     }
 }
@@ -197,4 +217,40 @@ fn default_scratchpad_directory() -> String {
 }
 fn default_auto_expire_hours() -> u64 {
     24
+}
+fn default_clipboard_poll_interval_seconds() -> u64 {
+    5
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capture_defaults_to_enabled_five_second_poll() {
+        let cfg = Config::default();
+        assert!(cfg.capture.clipboard);
+        assert_eq!(cfg.capture.clipboard_poll_interval_seconds, 5);
+    }
+
+    #[test]
+    fn capture_section_is_optional_and_partial() {
+        let cfg: Config = toml::from_str("[capture]\nclipboard = false\n").unwrap();
+        assert!(!cfg.capture.clipboard);
+        assert_eq!(cfg.capture.clipboard_poll_interval_seconds, 5);
+    }
+
+    #[test]
+    fn capture_poll_interval_is_configurable() {
+        let cfg: Config =
+            toml::from_str("[capture]\nclipboard_poll_interval_seconds = 30\n").unwrap();
+        assert!(cfg.capture.clipboard);
+        assert_eq!(cfg.capture.clipboard_poll_interval_seconds, 30);
+    }
+
+    #[test]
+    fn unknown_capture_field_is_rejected() {
+        let err = toml::from_str::<Config>("[capture]\nclipbord = false\n").unwrap_err();
+        assert!(err.to_string().contains("unknown field"));
+    }
 }
