@@ -53,6 +53,12 @@ pub struct ClearContextArgs {
     pub scope: Option<String>,
 }
 
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+pub struct ContextBundleArgs {
+    /// Optional maximum characters for the bundle output.
+    pub max_chars: Option<usize>,
+}
+
 impl ClipwakeMcp {
     pub fn new(socket: PathBuf) -> Self {
         Self {
@@ -114,10 +120,10 @@ impl ClipwakeMcp {
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
-    #[tool(description = "Get a bundled context snapshot: current window, recent clipboard, and scratchpads.")]
+    #[tool(description = "Get a bundled context snapshot: current window, recent clipboard, and scratchpads. Optional max_chars trims output.")]
     async fn get_context_bundle(
         &self,
-        Parameters(_args): Parameters<ClearContextArgs>,
+        Parameters(args): Parameters<ContextBundleArgs>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
         let status = crate::ipc::client::status(self.socket())
             .await
@@ -133,8 +139,14 @@ impl ClipwakeMcp {
             "recent_clipboard": clipboard,
             "scratchpads": pads.into_iter().map(|p| p.name).collect::<Vec<_>>(),
         });
-        let text = serde_json::to_string_pretty(&bundle)
+        let mut text = serde_json::to_string_pretty(&bundle)
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+        if let Some(max) = args.max_chars
+            && text.len() > max
+        {
+            text.truncate(max);
+            text.push_str("...[truncated]");
+        }
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
