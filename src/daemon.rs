@@ -283,6 +283,44 @@ impl Daemon {
                 }
             }
         });
+        // KDE focus polling (best-effort).
+        let state3 = self.state.clone();
+        let _focus = tokio::spawn(async move {
+            let mut last = String::new();
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(2));
+            loop {
+                interval.tick().await;
+                let out = tokio::process::Command::new("qdbus-qt6")
+                    .args(["org.kde.KWin", "/KWin", "queryWindowInfo"])
+                    .output()
+                    .await;
+                if let Ok(o) = out {
+                    if o.status.success() {
+                        let text = String::from_utf8_lossy(&o.stdout).to_string();
+                        let mut app = String::new();
+                        let mut title = String::new();
+                        for line in text.lines() {
+                            if let Some(v) = line.strip_prefix("resourceClass:") {
+                                app = v.trim().to_string();
+                            }
+                            if let Some(v) = line.strip_prefix("caption:") {
+                                title = v.trim().to_string();
+                            }
+                        }
+                        let key = format!("{}|{}", app, title);
+                        if !app.is_empty() && key != last {
+                            last = key;
+                            let ev = crate::adapters::FocusEvent {
+                                app_id: app.clone(),
+                                app_name: app,
+                                window_title: title,
+                            };
+                            state3.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
+                        }
+                    }
+                }
+            }
+        });
         crate::ipc::server::serve(self.state.clone(), &self.socket, shutdown).await
     }
 }
