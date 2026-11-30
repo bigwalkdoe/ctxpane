@@ -2,7 +2,7 @@
 
 CtxPane can run as a macOS LaunchAgent for the current user.
 
-> This template is provided for Milestone 3 service coverage. Validate it on your macOS version before relying on it.
+> This template is provided for Service coverage. Validate it on your macOS version before relying on it.
 
 ## Install
 

@@ -9,7 +9,7 @@
 [![Built With Rust](https://img.shields.io/badge/built_with-Rust-CE422B.svg)](https://rust-lang.org)
 [![MCP Compatible](https://img.shields.io/badge/MCP-compatible-8A2BE2.svg)](https://modelcontextprotocol.io)
 [![SQLite FTS5](https://img.shields.io/badge/store-SQLite_FTS5-003B57.svg)](https://sqlite.org)
-[![Linux](https://img.shields.io/badge/platform-Linux-FCC624.svg)](docs/linux-service.md)
+[![Linux](https://img.shields.io/badge/platform-Linux-FCC624.svg)](docs/linux-service.md) [![macOS](https://img.shields.io/badge/platform-macOS-000000.svg)](docs/macos-service.md) [![Windows](https://img.shields.io/badge/platform-Windows-0078D6.svg)]()
 
 Stop copy-pasting terminal output, window titles, and scratch notes into your AI chat.<br/>
 `ctxpane` passively captures recent local context and exposes it to MCP clients over a local stdio bridge.
@@ -29,9 +29,9 @@ AI coding agents work better when they can see what you just copied, which windo
 * **Ephemeral scratchpads**: Watches `~/.local/share/ctxpane/scratchpads/*.md` and exposes named notes through CLI and MCP.
 * **MCP-native bridge**: `ctxpane mcp` runs a stdio MCP server that talks to the local daemon over a user-owned Unix socket.
 * **Privacy by default**: Local-only storage, denylisted apps, concealed clipboard handling, secret redaction/masking, and retention limits.
-* **Linux-first, KDE Plasma primary**: Targets KDE Plasma, with best-effort generic Wayland/X11 capability reporting behind a common adapter interface.
+* **Multi-platform adapters**: KDE Plasma (primary), wlroots (Sway/Hyprland/Niri), generic Wayland (Mutter/GNOME), generic X11, macOS, and Windows behind a common adapter interface with honest capability reporting.
 
-> **Status:** Milestones 1 and 2 are implemented. Milestone 3 is in progress (Linux service template, macOS launchd template, CI/release/hardening done; macOS/Windows adapters pending).
+> **Status:** Milestones 1, 2, and 3 are implemented. All platform adapters (Linux, macOS, Windows) are complete. CI, release, and hardening are done.
 
 ---
 
@@ -173,6 +173,7 @@ max_trail_length = 25
 [scratchpad]
 directory = "~/.local/share/ctxpane/scratchpads"
 auto_expire_hours = 24
+delete_files_on_expiry = false
 ```
 
 ### Runtime paths
@@ -191,6 +192,7 @@ auto_expire_hours = 24
 * **Local-only:** No telemetry, no cloud sync, no remote endpoints.
 * **User-owned IPC:** The MCP bridge talks to the daemon over a local Unix domain socket under the user runtime directory.
 * **Denylist & concealed handling:** Excluded apps and concealed clipboard signals are filtered before indexing.
+* **Incognito detection:** Best-effort heuristic detects private/incognito browsing windows; configurable via `ignore_incognito`.
 * **Secret redaction:** High-confidence secrets can be masked (`[REDACTED_SECRET]`) or dropped based on config.
 * **Ephemeral retention:** TTL and item limits cap stored context; `mode = "memory"` keeps the store in-memory.
 * **Image safety:** Image bytes are not persisted in SQLite; image retrieval follows in-memory cache/metadata rules.
@@ -235,7 +237,7 @@ A launchd LaunchAgent template is provided at [`contrib/launchd/io.ctxpane.daemo
 
 See [`docs/macos-service.md`](docs/macos-service.md) for installation and security notes.
 
-> The macOS template is provided for Milestone 3 service coverage; validate it on your macOS version before relying on it.
+> The macOS template is provided for service coverage; validate it on your macOS version before relying on it.
 
 ---
 

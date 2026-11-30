@@ -1,6 +1,6 @@
 # CtxPane MCP Host Configuration
 
-CtxPane Milestone 2 exposes a stdio MCP bridge via `ctxpane mcp`. The bridge connects to the local CtxPane daemon over `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET`).
+CtxPane exposes a stdio MCP bridge via `ctxpane mcp`. The bridge connects to the local CtxPane daemon over `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET`).
 
 ## Prerequisites
 
@@ -19,7 +19,7 @@ If the daemon is not running, `ctxpane mcp` exits with an actionable error telli
 ## MCP Tools
 
 - `search_context(query, source_type?, since_minutes?)` - full-text search across clipboard/window/scratchpad context. `source_type`: `all|clipboard|window|scratchpad`.
-- `get_clipboard_item(id)` - fetch a clipboard item by ID. For image items, metadata is always returned; `bytes_available`/`image_base64` are only available when in-memory bytes are cached (Milestone 2 reports unavailable when not cached).
+- `get_clipboard_item(id)` - fetch a clipboard item by ID. For image items, metadata is always returned; `bytes_available`/`image_base64` are only available when in-memory bytes are cached (reports unavailable when not cached).
 - `write_scratchpad(name, content)` - create/replace a named scratchpad.
 - `clear_context(scope?)` - clear context. `scope`: `all|clipboard|windows|scratchpads`.
 

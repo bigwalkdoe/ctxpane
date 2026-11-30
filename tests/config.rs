@@ -16,6 +16,7 @@ fn defaults_match_spec() {
     assert_eq!(cfg.window_tracker.min_focus_duration_ms, 1500);
     assert_eq!(cfg.window_tracker.max_trail_length, 25);
     assert_eq!(cfg.scratchpad.auto_expire_hours, 24);
+    assert!(!cfg.scratchpad.delete_files_on_expiry);
 }
 
 #[test]
