@@ -52,6 +52,32 @@ pub fn select_linux_backend(env: &[(&str, &str)]) -> String {
     if has_kde {
         return "kde-plasma".to_string();
     }
+    // Detect wlroots-based compositors (Sway, Hyprland, Niri, River, ...).
+    let desktop_upper = env
+        .iter()
+        .find(|(k, _)| *k == "XDG_CURRENT_DESKTOP")
+        .map(|(_, v)| v.to_uppercase())
+        .unwrap_or_default();
+    let is_wlroots = desktop_upper.contains("SWAY")
+        || desktop_upper.contains("HYPRLAND")
+        || desktop_upper.contains("NIRI")
+        || desktop_upper.contains("RIVER")
+        || desktop_upper.contains("DWL")
+        || std::process::Command::new("swaymsg")
+            .arg("--version")
+            .output()
+            .is_ok()
+        || std::process::Command::new("hyprctl")
+            .arg("version")
+            .output()
+            .is_ok()
+        || std::process::Command::new("niri")
+            .arg("--version")
+            .output()
+            .is_ok();
+    if is_wlroots && session_type == "wayland" {
+        return "wlroots".to_string();
+    }
     if session_type == "wayland" {
         return "wayland-generic".to_string();
     }
@@ -69,6 +95,15 @@ pub fn default_linux_capabilities(backend: &str) -> AdapterCapabilities {
             scratchpad: CapabilityState::Active,
             backend: backend.to_string(),
             notes: vec!["KDE adapter probe only; capture implemented in Task 7".to_string()],
+        },
+        "wlroots" => AdapterCapabilities {
+            clipboard: CapabilityState::Unknown,
+            focus: CapabilityState::Unknown,
+            scratchpad: CapabilityState::Active,
+            backend: backend.to_string(),
+            notes: vec![
+                "wlroots capture: clipboard via wl-paste, focus via compositor CLI".to_string(),
+            ],
         },
         "wayland-generic" => AdapterCapabilities {
             clipboard: CapabilityState::Unsupported,
