@@ -111,6 +111,30 @@ impl ClipwakeMcp {
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
+    #[tool(description = "Get a bundled context snapshot: current window, recent clipboard, and scratchpads.")]
+    async fn get_context_bundle(
+        &self,
+        Parameters(_args): Parameters<ClearContextArgs>,
+    ) -> std::result::Result<CallToolResult, ErrorData> {
+        let status = crate::ipc::client::status(self.socket())
+            .await
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+        let clipboard = crate::ipc::client::recent_clipboard(self.socket(), 5)
+            .await
+            .unwrap_or_default();
+        let pads = crate::ipc::client::list_scratchpads(self.socket())
+            .await
+            .unwrap_or_default();
+        let bundle = serde_json::json!({
+            "current_window": status.current_window,
+            "recent_clipboard": clipboard,
+            "scratchpads": pads.into_iter().map(|p| p.name).collect::<Vec<_>>(),
+        });
+        let text = serde_json::to_string_pretty(&bundle)
+            .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
+        Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
+    }
+
     #[tool(description = "Get a clipboard item by ID, including full content when available.")]
     async fn get_clipboard_item(
         &self,
