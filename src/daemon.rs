@@ -25,9 +25,7 @@ pub struct DaemonState {
 
 impl DaemonState {
     pub fn new(config: Config, store: SqliteStore) -> Self {
-        let env = current_env_pairs();
-        let env_refs: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        let backend = adapters::select_linux_backend(&env_refs);
+        let backend = adapters::select_backend();
         let capabilities = adapters::default_linux_capabilities(&backend);
         Self {
             store,
@@ -246,64 +244,126 @@ impl Daemon {
         // wlr-data-control, so `wl-paste --watch` is unavailable and polling is the
         // only option. Each invocation creates a short-lived Wayland window, so the
         // interval is configurable and capture can be disabled entirely.
-        let state2 = self.state.clone();
-        let clipboard_enabled = self.state.config.capture.clipboard;
-        let poll_secs = self
-            .state
-            .config
-            .capture
-            .clipboard_poll_interval_seconds
-            .max(1);
-        let _clip = tokio::spawn(async move {
-            if !clipboard_enabled {
-                return;
-            }
-            let mut last = String::new();
-            let mut interval = tokio::time::interval(std::time::Duration::from_secs(poll_secs));
-            loop {
-                interval.tick().await;
-                // primary selection (middle-click) support
-                let out_primary = tokio::process::Command::new("wl-paste")
-                    .args(["--primary", "--no-newline"])
-                    .output()
-                    .await;
-                let primary_text = out_primary
-                    .ok()
-                    .filter(|o| o.status.success())
-                    .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-                    .unwrap_or_default();
-                if !primary_text.is_empty() && primary_text != last {
-                    last = primary_text.clone();
-                    let ev =
-                        crate::model::ClipboardEvent::text("clipboard-primary", "", &primary_text);
-                    state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
+        #[cfg(target_os = "linux")]
+        {
+            let state2 = self.state.clone();
+            let clipboard_enabled = self.state.config.capture.clipboard;
+            let poll_secs = self
+                .state
+                .config
+                .capture
+                .clipboard_poll_interval_seconds
+                .max(1);
+            let _clip = tokio::spawn(async move {
+                if !clipboard_enabled {
+                    return;
                 }
-                let out = tokio::process::Command::new("wl-paste")
-                    .arg("--no-newline")
-                    .output()
-                    .await;
-                let text = if let Ok(o) = out {
-                    if o.status.success() {
-                        String::from_utf8_lossy(&o.stdout).to_string()
-                    } else {
-                        let o2 = tokio::process::Command::new("xclip")
-                            .args(["-o", "-selection", "clipboard"])
-                            .output()
-                            .await;
-                        o2.ok()
-                            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-                            .unwrap_or_default()
+                let mut last = String::new();
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(poll_secs));
+                loop {
+                    interval.tick().await;
+                    // primary selection (middle-click) support
+                    let out_primary = tokio::process::Command::new("wl-paste")
+                        .args(["--primary", "--no-newline"])
+                        .output()
+                        .await;
+                    let primary_text = out_primary
+                        .ok()
+                        .filter(|o| o.status.success())
+                        .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+                        .unwrap_or_default();
+                    if !primary_text.is_empty() && primary_text != last {
+                        last = primary_text.clone();
+                        let ev = crate::model::ClipboardEvent::text(
+                            "clipboard-primary",
+                            "",
+                            &primary_text,
+                        );
+                        state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
                     }
-                } else {
-                    String::new()
-                };
-                if !text.is_empty() && text != last {
-                    last = text.clone();
-                    let ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
-                    state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
+                    let out = tokio::process::Command::new("wl-paste")
+                        .arg("--no-newline")
+                        .output()
+                        .await;
+                    let text = if let Ok(o) = out {
+                        if o.status.success() {
+                            String::from_utf8_lossy(&o.stdout).to_string()
+                        } else {
+                            let o2 = tokio::process::Command::new("xclip")
+                                .args(["-o", "-selection", "clipboard"])
+                                .output()
+                                .await;
+                            o2.ok()
+                                .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+                                .unwrap_or_default()
+                        }
+                    } else {
+                        String::new()
+                    };
+                    if !text.is_empty() && text != last {
+                        last = text.clone();
+                        let ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                        state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
+                    }
                 }
-            }
-        });
+            });
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let state2 = self.state.clone();
+            let clipboard_enabled = self.state.config.capture.clipboard;
+            let poll_secs = self
+                .state
+                .config
+                .capture
+                .clipboard_poll_interval_seconds
+                .max(1);
+            let _clip = tokio::spawn(async move {
+                if !clipboard_enabled {
+                    return;
+                }
+                let mut last = String::new();
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(poll_secs));
+                loop {
+                    interval.tick().await;
+                    if let Some(text) = crate::adapters::macos::capture_clipboard_macos() {
+                        if !text.is_empty() && text != last {
+                            last = text.clone();
+                            let ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                            state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
+                        }
+                    }
+                }
+            });
+        }
+        #[cfg(target_os = "windows")]
+        {
+            let state2 = self.state.clone();
+            let clipboard_enabled = self.state.config.capture.clipboard;
+            let poll_secs = self
+                .state
+                .config
+                .capture
+                .clipboard_poll_interval_seconds
+                .max(1);
+            let _clip = tokio::spawn(async move {
+                if !clipboard_enabled {
+                    return;
+                }
+                let mut last = String::new();
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(poll_secs));
+                loop {
+                    interval.tick().await;
+                    if let Some(text) = crate::adapters::windows::capture_clipboard_windows() {
+                        if !text.is_empty() && text != last {
+                            last = text.clone();
+                            let ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                            state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
+                        }
+                    }
+                }
+            });
+        }
         let backend = self.state.backend.clone();
         if backend == "kde-plasma" {
             // KDE focus polling (best-effort).
@@ -382,6 +442,42 @@ impl Daemon {
                 }
             });
         }
+        #[cfg(target_os = "macos")]
+        if backend == "macos" {
+            let state3 = self.state.clone();
+            let _focus = tokio::spawn(async move {
+                let mut last = String::new();
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(2));
+                loop {
+                    interval.tick().await;
+                    if let Some(ev) = crate::adapters::macos::capture_focus_macos() {
+                        let key = format!("{}|{}", ev.app_id, ev.window_title);
+                        if key != last {
+                            last = key;
+                            state3.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
+                        }
+                    }
+                }
+            });
+        }
+        #[cfg(target_os = "windows")]
+        if backend == "windows" {
+            let state3 = self.state.clone();
+            let _focus = tokio::spawn(async move {
+                let mut last = String::new();
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(2));
+                loop {
+                    interval.tick().await;
+                    if let Some(ev) = crate::adapters::windows::capture_focus_windows() {
+                        let key = format!("{}|{}", ev.app_id, ev.window_title);
+                        if key != last {
+                            last = key;
+                            state3.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
+                        }
+                    }
+                }
+            });
+        }
         crate::ipc::server::serve(self.state.clone(), &self.socket, shutdown).await
     }
 }
@@ -391,19 +487,6 @@ pub fn default_socket_path() -> PathBuf {
         return PathBuf::from(dir).join("ctxpane.sock");
     }
     std::env::temp_dir().join("ctxpane.sock")
-}
-
-fn current_env_pairs() -> Vec<(&'static str, String)> {
-    [
-        "XDG_CURRENT_DESKTOP",
-        "KDE_SESSION_VERSION",
-        "KDE_FULL_SESSION",
-        "PLASMA_SESSION",
-        "XDG_SESSION_TYPE",
-    ]
-    .into_iter()
-    .filter_map(|k| std::env::var(k).ok().map(|v| (k, v)))
-    .collect()
 }
 
 fn sanitize_window_title(title: &str) -> String {

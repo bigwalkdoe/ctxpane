@@ -33,6 +33,42 @@ pub trait ContextAdapter: Send {
     fn stop(&mut self) -> Result<()>;
 }
 
+/// Select the appropriate backend for the current platform.
+pub fn select_backend() -> String {
+    #[cfg(target_os = "linux")]
+    {
+        let env = current_env_pairs();
+        let env_refs: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, &v[..])).collect();
+        return select_linux_backend(&env_refs);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        return "macos".to_string();
+    }
+    #[cfg(target_os = "windows")]
+    {
+        return "windows".to_string();
+    }
+    #[allow(unreachable_code)]
+    "unknown".to_string()
+}
+
+fn current_env_pairs() -> Vec<(&'static str, String)> {
+    let mut pairs = Vec::new();
+    for key in [
+        "XDG_CURRENT_DESKTOP",
+        "KDE_SESSION_VERSION",
+        "KDE_FULL_SESSION",
+        "PLASMA_SESSION",
+        "XDG_SESSION_TYPE",
+    ] {
+        if let Ok(val) = std::env::var(key) {
+            pairs.push((key, val));
+        }
+    }
+    pairs
+}
+
 pub fn select_linux_backend(env: &[(&str, &str)]) -> String {
     let mut has_kde = false;
     let mut session_type = String::new();
