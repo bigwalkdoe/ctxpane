@@ -106,12 +106,12 @@ pub fn default_linux_capabilities(backend: &str) -> AdapterCapabilities {
             ],
         },
         "wayland-generic" => AdapterCapabilities {
-            clipboard: CapabilityState::Unsupported,
+            clipboard: CapabilityState::Unknown,
             focus: CapabilityState::Unsupported,
             scratchpad: CapabilityState::Active,
             backend: backend.to_string(),
             notes: vec![
-                "Generic Wayland capture is best-effort and may be unsupported".to_string(),
+                "Generic Wayland: clipboard via wl-paste; focus unavailable (no foreign-toplevel on Mutter)".to_string(),
             ],
         },
         "x11-generic" => AdapterCapabilities {
