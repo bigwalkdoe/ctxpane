@@ -142,7 +142,7 @@ fn release_workflow_packages_expected_artifacts() {
     assert!(content.contains("ctxpane-${{ github.ref_name }}-linux-x86_64.tar.gz"));
     assert!(content.contains("sha256sum"));
     assert!(content.contains("softprops/action-gh-release"));
-    assert!(content.contains("cw"));
+    assert!(content.contains("ctxpane"));
     assert!(content.contains("ctxpane"));
 }
 ```
@@ -183,7 +183,7 @@ jobs:
           tag="${{ github.ref_name }}"
           out="dist/ctxpane-${tag}-linux-x86_64"
           mkdir -p "$out" dist
-          cp target/release/cw target/release/ctxpane "$out/"
+          cp target/release/ctxpane target/release/ctxpane "$out/"
           cp README.md LICENSE "$out/"
           cp docs/linux-service.md docs/mcp-host-config.md "$out/"
           tar -C dist -czf "dist/ctxpane-${tag}-linux-x86_64.tar.gz" "$(basename "$out")"

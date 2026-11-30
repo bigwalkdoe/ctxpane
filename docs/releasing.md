@@ -21,8 +21,8 @@ git push origin vX.Y.Z
    ```
 3. Smoke-check CLI:
    ```bash
-   ./target/release/cw --help
-   ./target/release/cw status
+   ./target/release/ctxpane --help
+   ./target/release/ctxpane status
    ```
 4. Update version/changelog/docs as needed.
 

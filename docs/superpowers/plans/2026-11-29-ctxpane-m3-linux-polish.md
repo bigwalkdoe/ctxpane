@@ -20,7 +20,7 @@
 
 ## Review Focus
 
-- **Systemd unit uses user runtime paths correctly** - unit should run `cw daemon` and not assume root/system paths.
+- **Systemd unit uses user runtime paths correctly** - unit should run `ctxpane daemon` and not assume root/system paths.
 - **Service hardening directives do not break XDG runtime/socket access** - sandboxing must allow `$XDG_RUNTIME_DIR/ctxpane.sock` and configured data dirs.
 - **Docs match actual CLI behavior** - no claims of auto-start or unsupported platforms.
 - **Release profile changes do not affect debug/test behavior unexpectedly** - only `[profile.release]`.
@@ -37,11 +37,11 @@
 - Test: `tests/cli_smoke.rs` (or new doc/unit smoke test file)
 
 **Interfaces:**
-- Produces: systemd user unit that runs `cw daemon`; docs instructing `systemctl --user daemon-reload`, `enable --now`.
+- Produces: systemd user unit that runs `ctxpane daemon`; docs instructing `systemctl --user daemon-reload`, `enable --now`.
 
 - [ ] **Step 1: Write failing test**
 
-Add a test that asserts `contrib/systemd/user/ctxpane.service` exists and contains `ExecStart=` with `cw daemon` and `WantedBy=default.target`.
+Add a test that asserts `contrib/systemd/user/ctxpane.service` exists and contains `ExecStart=` with `ctxpane daemon` and `WantedBy=default.target`.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -50,7 +50,7 @@ Expected: FAIL because file/test missing.
 
 - [ ] **Step 3: Implement minimal service/docs**
 
-Create service unit with `Description`, `ExecStart=%h/.cargo/bin/cw daemon`? Prefer `cw daemon` (PATH) or `/usr/bin/cw daemon`? Use `ExecStart=cw daemon` and document PATH; alternatively `ExecStart=%h/.cargo/bin/cw daemon` is too specific. Better `ExecStart=cw daemon` with Environment PATH note in docs; for systemd user, may need full path - but keep simple and document. Include restart and hardening directives that are compatible with user service.
+Create service unit with `Description`, `ExecStart=%h/.cargo/bin/ctxpane daemon`? Prefer `ctxpane daemon` (PATH) or `/usr/bin/ctxpane daemon`? Use `ExecStart=ctxpane daemon` and document PATH; alternatively `ExecStart=%h/.cargo/bin/ctxpane daemon` is too specific. Better `ExecStart=ctxpane daemon` with Environment PATH note in docs; for systemd user, may need full path - but keep simple and document. Include restart and hardening directives that are compatible with user service.
 
 Add `docs/linux-service.md` and README section.
 

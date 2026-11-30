@@ -24,7 +24,7 @@ jobs:
           tag="${{ github.ref_name }}"
           out="dist/ctxpane-${tag}-linux-x86_64"
           mkdir -p "$out" dist
-          cp target/release/cw target/release/ctxpane "$out/"
+          cp target/release/ctxpane "$out/"
           cp README.md LICENSE "$out/"
           cp docs/linux-service.md docs/mcp-host-config.md "$out/"
           tar -C dist -czf "dist/ctxpane-${tag}-linux-x86_64.tar.gz" "$(basename "$out")"

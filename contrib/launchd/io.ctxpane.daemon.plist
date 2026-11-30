@@ -7,7 +7,7 @@
 
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/USERNAME/.cargo/bin/cw</string>
+    <string>/Users/USERNAME/.cargo/bin/ctxpane</string>
     <string>daemon</string>
   </array>
 

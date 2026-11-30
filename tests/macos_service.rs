@@ -12,7 +12,7 @@ fn launchd_plist_has_required_keys() {
     assert!(content.contains("io.ctxpane.daemon"));
     assert!(content.contains("<key>ProgramArguments</key>"));
     assert!(content.contains("<string>daemon</string>"));
-    assert!(content.contains("cw"));
+    assert!(content.contains("ctxpane"));
     assert!(content.contains("<key>RunAtLoad</key>"));
     assert!(content.contains("<key>KeepAlive</key>"));
 }
@@ -24,7 +24,7 @@ fn macos_service_docs_exist() {
     assert!(content.contains("LaunchAgent"));
     assert!(content.contains("~/Library/LaunchAgents/io.ctxpane.daemon.plist"));
     assert!(content.contains("launchctl"));
-    assert!(content.contains("cw status"));
+    assert!(content.contains("ctxpane status"));
     assert!(content.contains("0600"));
     assert!(!content.to_lowercase().contains("launchdaemon"));
 }

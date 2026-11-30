@@ -1,13 +1,13 @@
 # CtxPane MCP Host Configuration
 
-CtxPane Milestone 2 exposes a stdio MCP bridge via `cw mcp`. The bridge connects to the local CtxPane daemon over `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET`).
+CtxPane Milestone 2 exposes a stdio MCP bridge via `ctxpane mcp`. The bridge connects to the local CtxPane daemon over `$XDG_RUNTIME_DIR/ctxpane.sock` (or `CTXPANE_SOCKET`).
 
 ## Prerequisites
 
-- Start the daemon: `cw daemon`
+- Start the daemon: `ctxpane daemon`
 - Ensure `ctxpane` is on `PATH` for the MCP host process.
 
-If the daemon is not running, `cw mcp` exits with an actionable error telling you to start `cw daemon`.
+If the daemon is not running, `ctxpane mcp` exits with an actionable error telling you to start `ctxpane daemon`.
 
 ## MCP Resources
 
@@ -31,7 +31,7 @@ If the daemon is not running, `cw mcp` exits with an actionable error telling yo
 {
   "mcpServers": {
     "ctxpane": {
-      "command": "cw",
+      "command": "ctxpane",
       "args": ["mcp"]
     }
   }
@@ -46,7 +46,7 @@ If the daemon is not running, `cw mcp` exits with an actionable error telling yo
     "servers": {
       "ctxpane": {
         "type": "stdio",
-        "command": "cw",
+        "command": "ctxpane",
         "args": ["mcp"]
       }
     }
@@ -54,4 +54,4 @@ If the daemon is not running, `cw mcp` exits with an actionable error telling yo
 }
 ```
 
-Adjust the config shape to match your host's MCP schema; the important part is running `cw mcp` as a stdio MCP server.
+Adjust the config shape to match your host's MCP schema; the important part is running `ctxpane mcp` as a stdio MCP server.

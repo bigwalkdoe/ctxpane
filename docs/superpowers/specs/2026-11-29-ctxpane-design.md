@@ -77,8 +77,8 @@ The problem: agents working locally need context scattered across terminals, bro
 
 ### Process / IPC shape
 
-- **`cw daemon`** starts the long-running indexing daemon. It owns OS listeners, privacy pipeline, SQLite store, retention/eviction, and the UDS IPC server.
-- **`cw mcp`** runs the stdio MCP server expected by MCP hosts. It is a thin bridge that connects to the daemon over `$XDG_RUNTIME_DIR/ctxpane.sock`, translates MCP resource/tool requests into daemon IPC requests, and returns MCP responses.
+- **`ctxpane daemon`** starts the long-running indexing daemon. It owns OS listeners, privacy pipeline, SQLite store, retention/eviction, and the UDS IPC server.
+- **`ctxpane mcp`** runs the stdio MCP server expected by MCP hosts. It is a thin bridge that connects to the daemon over `$XDG_RUNTIME_DIR/ctxpane.sock`, translates MCP resource/tool requests into daemon IPC requests, and returns MCP responses.
 - **CLI commands** (`status`, `pad push`, `clear`) communicate with the daemon over the same UDS IPC. If the daemon is not running, commands return a clear error indicating the daemon must be started; they do not silently spawn a background daemon unless explicitly added later.
 - **Rationale:** this matches the spec, keeps MCP host lifecycle simple (stdio process), and keeps the privileged/indexing state in one daemon process.
 
@@ -132,7 +132,7 @@ Data model:
 
 - Watches `~/.local/share/ctxpane/scratchpads/*.md` via filesystem notifications (inotify/FSEvents/ReadDirectoryChangesW per platform).
 - Exposes scratchpads through MCP resources/tools and CLI.
-- `cw pad push <name>` reads stdin and writes/replaces a named scratchpad file; daemon watcher indexes the update.
+- `ctxpane pad push <name>` reads stdin and writes/replaces a named scratchpad file; daemon watcher indexes the update.
 - Scratchpads auto-expire by `auto_expire_hours` (default 24). Expiry removes index entries and may optionally remove expired files; initial implementation removes index entries and leaves files unless configured otherwise - **builder call, document in code/config**.
 
 ### 4.4 Ingestion & Privacy Pipeline
@@ -170,7 +170,7 @@ Common Rust trait/interface (conceptual): emit normalized `ClipboardEvent`, `Foc
 ### Linux / generic Wayland (best-effort)
 
 - Clipboard via data-control/ext-data-control compatible mechanisms where available.
-- Focus via foreign-toplevel protocols where compositor exposes them; otherwise report unsupported capability in `cw status`.
+- Focus via foreign-toplevel protocols where compositor exposes them; otherwise report unsupported capability in `ctxpane status`.
 
 ### Linux / X11 (best-effort)
 
@@ -202,11 +202,11 @@ Capability reporting: daemon exposes adapter capabilities in status/diagnostics 
 
 ## CLI
 
-- `cw daemon` - start background indexing daemon.
-- `cw mcp` - run stdio MCP bridge connected to local daemon store.
-- `cw status` - print store stats, memory usage, adapter capabilities, current focused window, latest clipboard summary.
-- `cw pad push <name>` - read stdin, write/replace named scratchpad.
-- `cw clear [--clipboard|--windows|--scratchpads]` - purge selected scope.
+- `ctxpane daemon` - start background indexing daemon.
+- `ctxpane mcp` - run stdio MCP bridge connected to local daemon store.
+- `ctxpane status` - print store stats, memory usage, adapter capabilities, current focused window, latest clipboard summary.
+- `ctxpane pad push <name>` - read stdin, write/replace named scratchpad.
+- `ctxpane clear [--clipboard|--windows|--scratchpads]` - purge selected scope.
 
 `ctxpane` and `ctxpane` are entrypoints to the same binary.
 
@@ -273,11 +273,11 @@ Config behavior:
 - Privacy pipeline: denylist, concealed markers where available, secret redaction, dedupe.
 - Linux adapter interface.
 - KDE Plasma clipboard + focus adapters (primary), generic Wayland/X11 best-effort stubs/capability reporting.
-- Scratchpad watcher + `cw pad push`.
+- Scratchpad watcher + `ctxpane pad push`.
 - CLI: `daemon`, `status`, `clear`, `pad push`.
 
 ### Milestone 2 - MCP Bridge
-- `cw mcp` stdio server over UDS.
+- `ctxpane mcp` stdio server over UDS.
 - Resources: `ctxpane://now`, `ctxpane://clipboard/recent`, `ctxpane://windows/trail`, `ctxpane://scratchpad/{name}`.
 - Tools: `search_context`, `get_clipboard_item`, `write_scratchpad`, `clear_context`.
 - MCP integration tests and example host config snippets.

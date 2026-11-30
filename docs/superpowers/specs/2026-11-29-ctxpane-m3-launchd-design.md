@@ -21,14 +21,14 @@ Complete the Milestone 3 "service templates" requirement by adding a macOS Launc
 ## Constraints
 
 - Local-only, user-run daemon; no system-wide/root LaunchDaemon.
-- Template must run `cw daemon` and be easy to edit for custom binary paths.
+- Template must run `ctxpane daemon` and be easy to edit for custom binary paths.
 - Keep the template minimal and conservative; document that users should verify on their macOS version.
 
 ## Approaches
 
 ### 1. Static template + docs + smoke tests (chosen)
 
-- Add `contrib/launchd/io.ctxpane.daemon.plist` with `Label`, `ProgramArguments` (`cw daemon`), `RunAtLoad`, `KeepAlive`, `ProcessType`, log paths, and `RUST_LOG`.
+- Add `contrib/launchd/io.ctxpane.daemon.plist` with `Label`, `ProgramArguments` (`ctxpane daemon`), `RunAtLoad`, `KeepAlive`, `ProcessType`, log paths, and `RUST_LOG`.
 - Add `docs/macos-service.md` mirroring `docs/linux-service.md` structure: install, edit path, load/start, verify, logs, security notes.
 - Add `tests/service_unit.rs`-style smoke tests (new `tests/macos_service.rs` or extend service tests) checking plist contains required keys/values.
 - **Tradeoff:** no runtime proof on macOS. **Payoff:** completes M3 template requirement with low risk and Linux-verifiable tests.
@@ -68,7 +68,7 @@ Complete the Milestone 3 "service templates" requirement by adding a macOS Launc
 - Copy plist to `~/Library/LaunchAgents/`.
 - Edit `ProgramArguments` binary path.
 - `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.ctxpane.daemon.plist` / `launchctl enable`/`kickstart` or legacy `load -w` note; prefer modern commands with a note.
-- Verify with `launchctl print gui/$(id -u)/io.ctxpane.daemon` and `cw status`.
+- Verify with `launchctl print gui/$(id -u)/io.ctxpane.daemon` and `ctxpane status`.
 - Logs and security notes: runs as user, local-only socket `0600` under runtime dir, avoid system LaunchDaemon.
 
 ### Tests

@@ -13,13 +13,13 @@
 ## Global Constraints
 
 - Local-only, user-run daemon; no system-wide/root LaunchDaemon.
-- Template must run `cw daemon` and be easy to edit for custom binary paths.
+- Template must run `ctxpane daemon` and be easy to edit for custom binary paths.
 - Keep the template minimal and conservative; document that users should verify on their macOS version.
 - Linux-verifiable only in this environment: smoke tests and `cargo test -q`; no macOS runtime claims.
 
 ## Review Focus
 
-- **Plist missing required keys** - LaunchAgent template must include `Label`, `ProgramArguments` with `cw daemon`, `RunAtLoad`, and `KeepAlive`; missing keys make the service unusable.
+- **Plist missing required keys** - LaunchAgent template must include `Label`, `ProgramArguments` with `ctxpane daemon`, `RunAtLoad`, and `KeepAlive`; missing keys make the service unusable.
 - **System-wide/root service drift** - docs/template must not instruct users to install a LaunchDaemon or run as root; CtxPane is user-local with a `0600` runtime socket.
 - **Hardcoded-path confusion** - plist uses an absolute placeholder binary path; docs must clearly tell users to edit it for their install location.
 - **README/docs drift** - README should reference macOS service template/docs alongside Linux service; missing links make the template undiscoverable.
@@ -56,7 +56,7 @@ fn launchd_plist_has_required_keys() {
     assert!(content.contains("io.ctxpane.daemon"));
     assert!(content.contains("<key>ProgramArguments</key>"));
     assert!(content.contains("<string>daemon</string>"));
-    assert!(content.contains("cw"));
+    assert!(content.contains("ctxpane"));
     assert!(content.contains("<key>RunAtLoad</key>"));
     assert!(content.contains("<key>KeepAlive</key>"));
 }
@@ -81,7 +81,7 @@ Create `contrib/launchd/io.ctxpane.daemon.plist`:
 
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/USERNAME/.cargo/bin/cw</string>
+    <string>/Users/USERNAME/.cargo/bin/ctxpane</string>
     <string>daemon</string>
   </array>
 
@@ -145,7 +145,7 @@ fn macos_service_docs_exist() {
     assert!(content.contains("LaunchAgent"));
     assert!(content.contains("~/Library/LaunchAgents/io.ctxpane.daemon.plist"));
     assert!(content.contains("launchctl"));
-    assert!(content.contains("cw status"));
+    assert!(content.contains("ctxpane status"));
     assert!(content.contains("0600"));
     assert!(!content.to_lowercase().contains("launchdaemon"));
 }
@@ -186,7 +186,7 @@ CtxPane can run as a macOS LaunchAgent for the current user.
    mkdir -p ~/Library/LaunchAgents ~/Library/Logs
    cp contrib/launchd/io.ctxpane.daemon.plist ~/Library/LaunchAgents/io.ctxpane.daemon.plist
    ```
-3. Edit `ProgramArguments` in `~/Library/LaunchAgents/io.ctxpane.daemon.plist` so the first string points to your `ctxpane` binary (for example `/Users/you/.cargo/bin/cw`).
+3. Edit `ProgramArguments` in `~/Library/LaunchAgents/io.ctxpane.daemon.plist` so the first string points to your `ctxpane` binary (for example `/Users/you/.cargo/bin/ctxpane`).
 4. Load the agent:
    ```bash
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.ctxpane.daemon.plist
@@ -198,7 +198,7 @@ CtxPane can run as a macOS LaunchAgent for the current user.
 
 ```bash
 launchctl print gui/$(id -u)/io.ctxpane.daemon
-cw status
+ctxpane status
 ```
 
 ## Logs
