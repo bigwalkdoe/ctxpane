@@ -27,6 +27,11 @@ pub enum Command {
     Pad(PadArgs),
     /// Purge stored context
     Clear(ClearArgs),
+    /// Print MCP host configuration snippet
+    McpConfig {
+        /// Host: opencode, claude, or cursor
+        host: String,
+    },
 }
 
 #[derive(Debug, Args)]
@@ -66,6 +71,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
             PadCommand::Push { name } => push_pad(&name),
         },
         Command::Clear(args) => run_clear(args).await,
+        Command::McpConfig { host } => run_mcp_config(&host),
     }
 }
 
@@ -112,6 +118,23 @@ async fn run_clear(args: ClearArgs) -> anyhow::Result<()> {
     };
     crate::ipc::client::clear(&socket, scope).await?;
     println!("cleared {:?}", scope);
+    Ok(())
+}
+
+fn run_mcp_config(host: &str) -> anyhow::Result<()> {
+    let snippet = match host.to_lowercase().as_str() {
+        "opencode" => serde_json::json!({
+            "mcp": { "servers": { "ctxpane": { "type": "stdio", "command": "ctxpane", "args": ["mcp"] } } }
+        }),
+        "claude" => serde_json::json!({
+            "mcpServers": { "ctxpane": { "command": "ctxpane", "args": ["mcp"] } }
+        }),
+        "cursor" => serde_json::json!({
+            "mcpServers": { "ctxpane": { "command": "ctxpane", "args": ["mcp"] } }
+        }),
+        other => anyhow::bail!("unknown host: {other} (opencode|claude|cursor)"),
+    };
+    println!("{}", serde_json::to_string_pretty(&snippet)?);
     Ok(())
 }
 
