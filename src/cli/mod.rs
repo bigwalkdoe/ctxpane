@@ -60,6 +60,16 @@ pub enum PadCommand {
         /// Scratchpad name (alphanumeric and hyphens)
         name: String,
     },
+    /// Print scratchpad content to stdout (for piping)
+    Pop {
+        /// Scratchpad name (alphanumeric and hyphens)
+        name: String,
+    },
+    /// Pin a scratchpad so it survives TTL eviction
+    Pin {
+        /// Scratchpad name (alphanumeric and hyphens)
+        name: String,
+    },
 }
 
 #[derive(Debug, Args, Default)]
@@ -82,6 +92,8 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         Command::Status => run_status().await,
         Command::Pad(PadArgs { command }) => match command {
             PadCommand::Push { name } => push_pad(&name),
+            PadCommand::Pop { name } => pop_pad(&name),
+            PadCommand::Pin { name } => pin_pad(&name),
         },
         Command::Clear(args) => run_clear(args).await,
         Command::McpConfig { host } => run_mcp_config(&host),
@@ -215,6 +227,28 @@ fn push_pad(name: &str) -> anyhow::Result<()> {
     let tmp = dir.join(format!(".{name}.md.tmp"));
     std::fs::write(&tmp, content.as_bytes())?;
     std::fs::rename(&tmp, &path)?;
+    Ok(())
+}
+
+fn pop_pad(name: &str) -> anyhow::Result<()> {
+    if !is_valid_pad_name(name) {
+        anyhow::bail!("invalid scratchpad name '{name}'");
+    }
+    let dir = scratchpad_dir()?;
+    let path = dir.join(format!("{name}.md"));
+    let content = std::fs::read_to_string(&path)?;
+    print!("{}", content);
+    Ok(())
+}
+
+fn pin_pad(name: &str) -> anyhow::Result<()> {
+    if !is_valid_pad_name(name) {
+        anyhow::bail!("invalid scratchpad name '{name}'");
+    }
+    let dir = scratchpad_dir()?;
+    let marker = dir.join(format!("{name}.md.pin"));
+    std::fs::write(&marker, b"")?;
+    println!("pinned {name}");
     Ok(())
 }
 
