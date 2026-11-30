@@ -2,7 +2,7 @@ use clap::{Args, Parser, Subcommand};
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "cw",
+    name = "ctxpane",
     version,
     about = "CtxPane - local context daemon for MCP clients"
 )]
