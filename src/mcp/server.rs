@@ -1,13 +1,14 @@
 use anyhow::Result;
 use rmcp::{
     ErrorData, RoleServer, ServerHandler, ServiceExt,
-    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    handler::server::{router::prompt::PromptRouter, router::tool::ToolRouter, wrapper::Parameters},
     model::{
         CallToolResult, ContentBlock, ListResourceTemplatesResult, ListResourcesResult,
-        PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResult, Resource,
-        ResourceContents, ResourceTemplate, ServerCapabilities, ServerConfig,
+        PaginatedRequestParams, GetPromptResult, PromptMessage, ReadResourceRequestParams,
+        ReadResourceResult, Resource, ResourceContents, ResourceTemplate, Role, ServerCapabilities,
+        ServerConfig,
     },
-    schemars, tool, tool_handler, tool_router,
+    prompt, prompt_handler, prompt_router, schemars, tool, tool_router,
 };
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -17,6 +18,8 @@ pub struct ClipwakeMcp {
     socket: PathBuf,
     #[allow(dead_code)]
     tool_router: ToolRouter<Self>,
+    #[allow(dead_code)]
+    prompt_router: PromptRouter<Self>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -64,6 +67,7 @@ impl ClipwakeMcp {
         Self {
             socket,
             tool_router: Self::tool_router(),
+            prompt_router: Self::prompt_router(),
         }
     }
 
@@ -222,13 +226,27 @@ impl ClipwakeMcp {
     }
 }
 
-#[tool_handler]
+#[prompt_router]
+impl ClipwakeMcp {}
+
+impl ClipwakeMcp {
+    #[prompt]
+    async fn explain_last_error(&self) -> std::result::Result<GetPromptResult, ErrorData> {
+        Ok(GetPromptResult::new(vec![PromptMessage::new_text(
+            Role::User,
+            "Summarize the most recent clipboard error and suggest a fix.",
+        )]))
+    }
+}
+
+#[prompt_handler(router = self.prompt_router)]
 impl ServerHandler for ClipwakeMcp {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_resources()
+                .enable_prompts()
                 .build(),
         )
         .with_instructions(

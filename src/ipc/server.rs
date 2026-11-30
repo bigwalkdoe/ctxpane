@@ -67,6 +67,10 @@ async fn dispatch(state: &Arc<DaemonState>, line: &str) -> serde_json::Value {
 
     match req {
         IpcRequest::Status => ok(state.status()),
+        IpcRequest::Pause { seconds } => {
+            state.pause(seconds);
+            ok(serde_json::json!({"paused_for_seconds": seconds}))
+        }
         IpcRequest::Clear { scope } => match state.clear(scope) {
             Ok(()) => ok(serde_json::json!({"cleared": true})),
             Err(e) => err(e.to_string()),

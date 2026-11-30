@@ -17,6 +17,7 @@ pub struct IpcEnvelope<T> {
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum IpcRequest {
     Status,
+    Pause { seconds: u64 },
     Clear {
         scope: crate::model::ClearScope,
     },

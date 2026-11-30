@@ -23,6 +23,14 @@ pub enum Command {
     Mcp,
     /// Print active store stats and current context summary
     Status,
+    /// Pause indexing for a duration
+    Pause {
+        /// Duration in minutes
+        #[arg(default_value = "15")]
+        minutes: u64,
+    },
+    /// Live TUI inspector
+    Top,
     /// Scratchpad commands
     Pad(PadArgs),
     /// Purge stored context
@@ -90,6 +98,13 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         Command::Daemon { ephemeral } => run_daemon(ephemeral).await,
         Command::Mcp => crate::mcp::run_stdio(socket_path()).await,
         Command::Status => run_status().await,
+        Command::Pause { minutes } => {
+            let socket = socket_path();
+            crate::ipc::client::pause(&socket, minutes * 60).await?;
+            println!("paused for {minutes} minutes");
+            Ok(())
+        }
+        Command::Top => run_top().await,
         Command::Pad(PadArgs { command }) => match command {
             PadCommand::Push { name } => push_pad(&name),
             PadCommand::Pop { name } => pop_pad(&name),
@@ -187,6 +202,43 @@ fn run_service_uninstall() -> anyhow::Result<()> {
     } else {
         println!("not installed");
     }
+    Ok(())
+}
+
+async fn run_top() -> anyhow::Result<()> {
+    use crossterm::event::{self, Event, KeyCode};
+    use crossterm::terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen};
+    use ratatui::Terminal;
+    use ratatui::backend::CrosstermBackend;
+    use std::io::stdout;
+    enable_raw_mode()?;
+    let mut stdout = stdout();
+    crossterm::execute!(stdout, EnterAlternateScreen)?;
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+    loop {
+        let socket = socket_path();
+        let status = crate::ipc::client::status(&socket).await.ok();
+        terminal.draw(|f| {
+            let text = format!(
+                "CtxPane top\\nclipboard: {}\\nwindows: {}\\nscratchpads: {}",
+                status.as_ref().map(|s| s.store.clipboard_count).unwrap_or(0),
+                status.as_ref().map(|s| s.store.window_count).unwrap_or(0),
+                status.as_ref().map(|s| s.store.scratchpad_count).unwrap_or(0),
+            );
+            let p = ratatui::widgets::Paragraph::new(text);
+            f.render_widget(p, f.area());
+        })?;
+        if event::poll(std::time::Duration::from_millis(500))?
+            && let Event::Key(k) = event::read()?
+            && k.code == KeyCode::Char('q')
+        {
+            break;
+        }
+    }
+    disable_raw_mode()?;
+    crossterm::execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+    terminal.show_cursor()?;
     Ok(())
 }
 

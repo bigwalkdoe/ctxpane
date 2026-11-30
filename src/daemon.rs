@@ -19,6 +19,7 @@ pub struct DaemonState {
     pub image_cache: Mutex<HashMap<String, (Vec<u8>, Instant)>>,
     pub current_session_id: Mutex<Option<String>>,
     pub last_event_at: Mutex<Option<chrono::DateTime<chrono::Utc>>>,
+    pub paused_until: Mutex<Option<chrono::DateTime<chrono::Utc>>>,
 }
 
 impl DaemonState {
@@ -36,6 +37,7 @@ impl DaemonState {
             image_cache: Mutex::new(HashMap::new()),
             current_session_id: Mutex::new(None),
             last_event_at: Mutex::new(None),
+            paused_until: Mutex::new(None),
         }
     }
 
@@ -63,6 +65,10 @@ impl DaemonState {
         Ok(())
     }
 
+    pub fn pause(&self, seconds: u64) {
+        *self.paused_until.lock().unwrap() = Some(chrono::Utc::now() + chrono::Duration::seconds(seconds as i64));
+    }
+
     pub fn cached_image_base64(&self, id: &str) -> Option<String> {
         let mut cache = self.image_cache.lock().unwrap();
         if let Some((bytes, when)) = cache.get(id) {
@@ -86,6 +92,12 @@ impl DaemonState {
     }
 
     pub fn ingest_event(&self, event: AdapterEvent) {
+        // Honor pause.
+        if let Some(until) = *self.paused_until.lock().unwrap()
+            && chrono::Utc::now() < until
+        {
+            return;
+        }
         let session_id = self.current_session();
         match event {
             AdapterEvent::Clipboard(ev) => {

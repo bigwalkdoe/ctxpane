@@ -42,6 +42,10 @@ pub async fn status(socket: &Path) -> Result<StatusResponse> {
     send_request(socket, &IpcRequest::Status).await
 }
 
+pub async fn pause(socket: &Path, seconds: u64) -> Result<serde_json::Value> {
+    send_request(socket, &IpcRequest::Pause { seconds }).await
+}
+
 pub async fn clear(socket: &Path, scope: crate::model::ClearScope) -> Result<serde_json::Value> {
     send_request(socket, &IpcRequest::Clear { scope }).await
 }
