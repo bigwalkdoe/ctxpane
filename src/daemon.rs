@@ -364,6 +364,23 @@ impl Daemon {
                     }
                 }
             });
+        } else if backend == "x11-generic" {
+            // X11 focus polling via xprop (best-effort).
+            let state3 = self.state.clone();
+            let _focus = tokio::spawn(async move {
+                let mut last = String::new();
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(2));
+                loop {
+                    interval.tick().await;
+                    if let Some(ev) = crate::adapters::linux_x11::capture_focus_x11() {
+                        let key = format!("{}|{}", ev.app_id, ev.window_title);
+                        if key != last {
+                            last = key;
+                            state3.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
+                        }
+                    }
+                }
+            });
         }
         crate::ipc::server::serve(self.state.clone(), &self.socket, shutdown).await
     }

@@ -115,11 +115,11 @@ pub fn default_linux_capabilities(backend: &str) -> AdapterCapabilities {
             ],
         },
         "x11-generic" => AdapterCapabilities {
-            clipboard: CapabilityState::Unsupported,
-            focus: CapabilityState::Unsupported,
+            clipboard: CapabilityState::Unknown,
+            focus: CapabilityState::Unknown,
             scratchpad: CapabilityState::Active,
             backend: backend.to_string(),
-            notes: vec!["Generic X11 capture is best-effort".to_string()],
+            notes: vec!["X11 capture: clipboard via xclip, focus via xprop".to_string()],
         },
         _ => AdapterCapabilities {
             backend: backend.to_string(),
