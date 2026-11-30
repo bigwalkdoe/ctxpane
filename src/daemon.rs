@@ -66,7 +66,8 @@ impl DaemonState {
     }
 
     pub fn pause(&self, seconds: u64) {
-        *self.paused_until.lock().unwrap() = Some(chrono::Utc::now() + chrono::Duration::seconds(seconds as i64));
+        *self.paused_until.lock().unwrap() =
+            Some(chrono::Utc::now() + chrono::Duration::seconds(seconds as i64));
     }
 
     pub fn cached_image_base64(&self, id: &str) -> Option<String> {
@@ -264,10 +265,15 @@ impl Daemon {
                     .args(["--primary", "--no-newline"])
                     .output()
                     .await;
-                let primary_text = out_primary.ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
+                let primary_text = out_primary
+                    .ok()
+                    .filter(|o| o.status.success())
+                    .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+                    .unwrap_or_default();
                 if !primary_text.is_empty() && primary_text != last {
                     last = primary_text.clone();
-                    let ev = crate::model::ClipboardEvent::text("clipboard-primary", "", &primary_text);
+                    let ev =
+                        crate::model::ClipboardEvent::text("clipboard-primary", "", &primary_text);
                     state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
                 }
                 let out = tokio::process::Command::new("wl-paste")
@@ -307,29 +313,29 @@ impl Daemon {
                     .args(["org.kde.KWin", "/KWin", "queryWindowInfo"])
                     .output()
                     .await;
-                if let Ok(o) = out {
-                    if o.status.success() {
-                        let text = String::from_utf8_lossy(&o.stdout).to_string();
-                        let mut app = String::new();
-                        let mut title = String::new();
-                        for line in text.lines() {
-                            if let Some(v) = line.strip_prefix("resourceClass:") {
-                                app = v.trim().to_string();
-                            }
-                            if let Some(v) = line.strip_prefix("caption:") {
-                                title = v.trim().to_string();
-                            }
+                if let Ok(o) = out
+                    && o.status.success()
+                {
+                    let text = String::from_utf8_lossy(&o.stdout).to_string();
+                    let mut app = String::new();
+                    let mut title = String::new();
+                    for line in text.lines() {
+                        if let Some(v) = line.strip_prefix("resourceClass:") {
+                            app = v.trim().to_string();
                         }
-                        let key = format!("{}|{}", app, title);
-                        if !app.is_empty() && key != last {
-                            last = key;
-                            let ev = crate::adapters::FocusEvent {
-                                app_id: app.clone(),
-                                app_name: app,
-                                window_title: title,
-                            };
-                            state3.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
+                        if let Some(v) = line.strip_prefix("caption:") {
+                            title = v.trim().to_string();
                         }
+                    }
+                    let key = format!("{}|{}", app, title);
+                    if !app.is_empty() && key != last {
+                        last = key;
+                        let ev = crate::adapters::FocusEvent {
+                            app_id: app.clone(),
+                            app_name: app,
+                            window_title: title,
+                        };
+                        state3.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
                     }
                 }
             }

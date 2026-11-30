@@ -1,10 +1,12 @@
 use anyhow::Result;
 use rmcp::{
     ErrorData, RoleServer, ServerHandler, ServiceExt,
-    handler::server::{router::prompt::PromptRouter, router::tool::ToolRouter, wrapper::Parameters},
+    handler::server::{
+        router::prompt::PromptRouter, router::tool::ToolRouter, wrapper::Parameters,
+    },
     model::{
-        CallToolResult, ContentBlock, ListResourceTemplatesResult, ListResourcesResult,
-        PaginatedRequestParams, GetPromptResult, PromptMessage, ReadResourceRequestParams,
+        CallToolResult, ContentBlock, GetPromptResult, ListResourceTemplatesResult,
+        ListResourcesResult, PaginatedRequestParams, PromptMessage, ReadResourceRequestParams,
         ReadResourceResult, Resource, ResourceContents, ResourceTemplate, Role, ServerCapabilities,
         ServerConfig,
     },
@@ -124,7 +126,9 @@ impl CtxpaneMcp {
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
-    #[tool(description = "Get a bundled context snapshot: current window, recent clipboard, and scratchpads. Optional max_chars trims output.")]
+    #[tool(
+        description = "Get a bundled context snapshot: current window, recent clipboard, and scratchpads. Optional max_chars trims output."
+    )]
     async fn get_context_bundle(
         &self,
         Parameters(args): Parameters<ContextBundleArgs>,

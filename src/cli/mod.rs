@@ -195,7 +195,12 @@ fn run_service_install() -> anyhow::Result<()> {
 
 fn run_service_uninstall() -> anyhow::Result<()> {
     let dir = crate::runtime::config_dir().ok_or_else(|| anyhow::anyhow!("no config dir"))?;
-    let path = dir.parent().unwrap().join("systemd").join("user").join("ctxpane.service");
+    let path = dir
+        .parent()
+        .unwrap()
+        .join("systemd")
+        .join("user")
+        .join("ctxpane.service");
     if path.exists() {
         std::fs::remove_file(&path)?;
         println!("removed {}", path.display());
@@ -207,7 +212,9 @@ fn run_service_uninstall() -> anyhow::Result<()> {
 
 async fn run_top() -> anyhow::Result<()> {
     use crossterm::event::{self, Event, KeyCode};
-    use crossterm::terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen};
+    use crossterm::terminal::{
+        EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
+    };
     use ratatui::Terminal;
     use ratatui::backend::CrosstermBackend;
     use std::io::stdout;
@@ -222,9 +229,15 @@ async fn run_top() -> anyhow::Result<()> {
         terminal.draw(|f| {
             let text = format!(
                 "CtxPane top\\nclipboard: {}\\nwindows: {}\\nscratchpads: {}",
-                status.as_ref().map(|s| s.store.clipboard_count).unwrap_or(0),
+                status
+                    .as_ref()
+                    .map(|s| s.store.clipboard_count)
+                    .unwrap_or(0),
                 status.as_ref().map(|s| s.store.window_count).unwrap_or(0),
-                status.as_ref().map(|s| s.store.scratchpad_count).unwrap_or(0),
+                status
+                    .as_ref()
+                    .map(|s| s.store.scratchpad_count)
+                    .unwrap_or(0),
             );
             let p = ratatui::widgets::Paragraph::new(text);
             f.render_widget(p, f.area());
