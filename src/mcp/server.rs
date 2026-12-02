@@ -1,14 +1,16 @@
 use anyhow::Result;
+use rmcp::handler::server::tool::ToolCallContext;
+use rmcp::service::RequestContext;
 use rmcp::{
     ErrorData, RoleServer, ServerHandler, ServiceExt,
     handler::server::{
         router::prompt::PromptRouter, router::tool::ToolRouter, wrapper::Parameters,
     },
     model::{
-        CallToolResult, ContentBlock, GetPromptResult, ListResourceTemplatesResult,
-        ListResourcesResult, PaginatedRequestParams, PromptMessage, ReadResourceRequestParams,
-        ReadResourceResult, Resource, ResourceContents, ResourceTemplate, Role, ServerCapabilities,
-        ServerConfig,
+        CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, GetPromptResult,
+        ListResourceTemplatesResult, ListResourcesResult, ListToolsResult, PaginatedRequestParams,
+        PromptMessage, ReadResourceRequestParams, ReadResourceResult, Resource, ResourceContents,
+        ResourceTemplate, Role, ServerCapabilities, ServerConfig,
     },
     prompt, prompt_handler, prompt_router, schemars, tool, tool_router,
 };
@@ -18,9 +20,7 @@ use std::path::PathBuf;
 #[derive(Debug, Clone)]
 pub struct CtxpaneMcp {
     socket: PathBuf,
-    #[allow(dead_code)]
     tool_router: ToolRouter<Self>,
-    #[allow(dead_code)]
     prompt_router: PromptRouter<Self>,
 }
 
@@ -311,6 +311,28 @@ impl ServerHandler for CtxpaneMcp {
             .await
             .map_err(|e| ErrorData::internal_error(e.to_string(), None))?;
         Ok(result.into())
+    }
+
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> std::result::Result<ListToolsResult, ErrorData> {
+        let tools = self.tool_router.list_all();
+        Ok(ListToolsResult {
+            tools,
+            next_cursor: None,
+            ..Default::default()
+        })
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> std::result::Result<CallToolResponse, ErrorData> {
+        let ctx = ToolCallContext::new(self, request, context);
+        self.tool_router.call(ctx).await
     }
 }
 
