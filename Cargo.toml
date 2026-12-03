@@ -1,6 +1,6 @@
 [package]
 name = "ctxpane"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Local-first Linux daemon that captures clipboard, window-focus, and scratchpad context for MCP clients"
 readme = "README.md"

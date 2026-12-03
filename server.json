@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bigwalkdoe/ctxpane",
+  "title": "ctxpane",
+  "description": "Local-first context daemon for MCP coding agents on Linux, macOS, and Windows.",
+  "repository": {
+    "url": "https://github.com/bigwalkdoe/ctxpane",
+    "source": "github"
+  },
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "cargo",
+      "identifier": "ctxpane",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

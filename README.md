@@ -18,6 +18,8 @@ Stop copy-pasting terminal output, window titles, and scratch notes into your AI
 
 </div>
 
+MCP Registry: `mcp-name: io.github.bigwalkdoe/ctxpane`
+
 ---
 
 ## Why `ctxpane`?
