@@ -104,7 +104,8 @@ fn resource_text(uri: &str, text: String) -> ReadResourceResult {
 #[tool_router]
 impl CtxpaneMcp {
     #[tool(
-        description = "Search recent CtxPane context across clipboard, windows, and scratchpads."
+        description = "Search recent CtxPane context across clipboard, windows, and scratchpads. Use to recall earlier copied text or window titles; returns ranked hits. Boundary: queries the local CtxPane daemon only, never external sources.",
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
     )]
     async fn search_context(
         &self,
@@ -127,7 +128,8 @@ impl CtxpaneMcp {
     }
 
     #[tool(
-        description = "Get a bundled context snapshot: current window, recent clipboard, and scratchpads. Optional max_chars trims output."
+        description = "Get a bundled context snapshot: current window, recent clipboard, and scratchpads. Use to prime a session with fresh local context; optional max_chars trims output. Boundary: read-only snapshot from the local CtxPane daemon.",
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false)
     )]
     async fn get_context_bundle(
         &self,
@@ -158,7 +160,7 @@ impl CtxpaneMcp {
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
-    #[tool(description = "Get a clipboard item by ID, including full content when available.")]
+    #[tool(description = "Get a clipboard item by ID, including full content when available. Use to retrieve the full text behind a search hit. Boundary: read-only lookup in the local clipboard history.", annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false))]
     async fn get_clipboard_item(
         &self,
         Parameters(args): Parameters<GetClipboardItemArgs>,
@@ -199,7 +201,7 @@ impl CtxpaneMcp {
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
-    #[tool(description = "Create or replace a named scratchpad.")]
+    #[tool(description = "Create or replace a named scratchpad. Use to persist a working note for later context bundles; replace overwrites. Boundary: writes only to CtxPane scratchpad storage.", annotations(read_only_hint = false, destructive_hint = false, idempotent_hint = false, open_world_hint = false))]
     async fn write_scratchpad(
         &self,
         Parameters(args): Parameters<WriteScratchpadArgs>,
@@ -214,7 +216,7 @@ impl CtxpaneMcp {
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
-    #[tool(description = "Clear CtxPane context. scope: all, clipboard, windows, or scratchpads.")]
+    #[tool(description = "Clear CtxPane context. Use to reset local context after a task; scope selects all, clipboard, windows, or scratchpads. Boundary: irreversible for the selected scope, local data only.", annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = false))]
     async fn clear_context(
         &self,
         Parameters(args): Parameters<ClearContextArgs>,

@@ -47,7 +47,7 @@ cd ctxpane
 cargo install --path .
 ```
 
-This installs both `ctxpane` and `ctxpane`.
+This installs the `ctxpane` binary.
 
 ### Start the daemon
 
@@ -119,9 +119,10 @@ Adjust the config shape to your host's MCP schema; the important part is running
 
 | Tool | Purpose | Key arguments |
 | :--- | :--- | :--- |
-| `search_context` | Full-text search across clipboard, window, and scratchpad context | `query`, `source_type?`, `since_minutes?` |
+| `search_context` | Full-text search across clipboard, window, and scratchpad context | `query`, `source_type?`, `since_minutes?`, `content_type?` |
+| `get_context_bundle` | Bundled snapshot of the current window, recent clipboard, and scratchpad names; `max_chars` truncates the output | `max_chars?` |
 | `get_clipboard_item` | Fetch a clipboard item by ID; image metadata always, bytes only when cached | `id` |
-| `write_scratchpad` | Create or replace a named scratchpad | `name`, `content` |
+| `write_scratchpad` | Create or replace a named scratchpad | `name`, `content`, `mode?` (`replace` \| `append`) |
 | `clear_context` | Clear selected context scope | `scope?` (`all` \| `clipboard` \| `windows` \| `scratchpads`) |
 
 See [`docs/mcp-host-config.md`](docs/mcp-host-config.md) for host configuration details.
@@ -141,7 +142,7 @@ ctxpane clear --scratchpads    # clear scratchpad index entries
 ctxpane pad push <name>        # write stdin to a scratchpad markdown file
 ```
 
-Both `ctxpane` and `ctxpane` point to the same binary.
+All commands are subcommands of the single `ctxpane` binary.
 
 ---
 
