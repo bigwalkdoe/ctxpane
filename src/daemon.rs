@@ -499,6 +499,39 @@ impl Daemon {
                 }
             });
         }
+        // wlroots focus polling (best-effort: hyprctl or swaymsg).
+        let state4 = self.state.clone();
+        let _wlroots = tokio::spawn(async move {
+            let mut last = String::new();
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(2));
+            loop {
+                interval.tick().await;
+                let out = if let Ok(o) = tokio::process::Command::new("hyprctl")
+                    .args(["activewindow", "-j"])
+                    .output()
+                    .await
+                {
+                    if o.status.success() {
+                        String::from_utf8_lossy(&o.stdout).to_string()
+                    } else {
+                        String::new()
+                    }
+                } else {
+                    String::new()
+                };
+                if !out.is_empty() {
+                    // crude parse: extract class/title substrings
+                    let app = out.split("\"class\"").nth(1).and_then(|s| s.split('"').nth(1)).unwrap_or("").to_string();
+                    let title = out.split("\"title\"").nth(1).and_then(|s| s.split('"').nth(1)).unwrap_or("").to_string();
+                    let key = format!("{}|{}", app, title);
+                    if !app.is_empty() && key != last {
+                        last = key;
+                        let ev = crate::adapters::FocusEvent { app_id: app.clone(), app_name: app, window_title: title };
+                        state4.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
+                    }
+                }
+            }
+        });
         crate::ipc::server::serve(self.state.clone(), &self.socket, shutdown).await
     }
 }
