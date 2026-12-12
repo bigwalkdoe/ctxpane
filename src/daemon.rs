@@ -229,6 +229,10 @@ impl Daemon {
         if self.socket.exists() {
             let _ = std::fs::remove_file(&self.socket);
         }
+        let hypr = std::process::Command::new("which").arg("hyprctl").status().map(|s| s.success()).unwrap_or(false);
+        let sway = std::process::Command::new("which").arg("swaymsg").status().map(|s| s.success()).unwrap_or(false);
+        let kde = std::process::Command::new("which").arg("qdbus-qt6").status().map(|s| s.success()).unwrap_or(false);
+        tracing::info!(hyprctl = hypr, swaymsg = sway, qdbus_qt6 = kde, "compositor tools detected");
         let state = self.state.clone();
         let interval_secs = state.config.storage.eviction_interval_seconds.max(1);
         let _evict = tokio::spawn(async move {
