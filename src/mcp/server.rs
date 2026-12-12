@@ -277,6 +277,22 @@ impl CtxpaneMcp {
             "Summarize the most recent clipboard error and suggest a fix.",
         )]))
     }
+
+    #[prompt]
+    async fn summarize_context(&self) -> std::result::Result<GetPromptResult, ErrorData> {
+        Ok(GetPromptResult::new(vec![PromptMessage::new_text(
+            Role::User,
+            "Summarize the current CtxPane context (clipboard, windows, scratchpads) into a concise briefing.",
+        )]))
+    }
+
+    #[prompt]
+    async fn draft_scratchpad(&self) -> std::result::Result<GetPromptResult, ErrorData> {
+        Ok(GetPromptResult::new(vec![PromptMessage::new_text(
+            Role::User,
+            "Draft a new scratchpad named 'notes' from the current context and persist it via write_scratchpad.",
+        )]))
+    }
 }
 
 #[prompt_handler(router = self.prompt_router)]
