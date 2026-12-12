@@ -23,6 +23,8 @@ pub enum Command {
     Mcp,
     /// Print active store stats and current context summary
     Status,
+    /// Report detected tools and capabilities
+    Doctor,
     /// Pause indexing for a duration
     Pause {
         /// Duration in minutes
@@ -98,6 +100,7 @@ pub async fn run(cli: Cli) -> anyhow::Result<()> {
         Command::Daemon { ephemeral } => run_daemon(ephemeral).await,
         Command::Mcp => crate::mcp::run_stdio(socket_path()).await,
         Command::Status => run_status().await,
+        Command::Doctor => run_doctor().await,
         Command::Pause { minutes } => {
             let socket = socket_path();
             crate::ipc::client::pause(&socket, minutes * 60).await?;
@@ -252,6 +255,18 @@ async fn run_top() -> anyhow::Result<()> {
     disable_raw_mode()?;
     crossterm::execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
     terminal.show_cursor()?;
+    Ok(())
+}
+
+async fn run_doctor() -> anyhow::Result<()> {
+    for tool in ["hyprctl", "swaymsg", "qdbus-qt6", "gdbus", "wl-paste", "xclip", "wl-copy"] {
+        let ok = std::process::Command::new("which").arg(tool).status().map(|s| s.success()).unwrap_or(false);
+        println!("{}: {}", tool, if ok { "found" } else { "missing" });
+    }
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let session = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();
+    println!("XDG_CURRENT_DESKTOP: {}", desktop);
+    println!("XDG_SESSION_TYPE: {}", session);
     Ok(())
 }
 
