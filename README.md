@@ -200,8 +200,6 @@ delete_files_on_expiry = false
 * **Ephemeral retention:** TTL and item limits cap stored context; `mode = "memory"` keeps the store in-memory.
 * **Image safety:** Image bytes are not persisted in SQLite; image retrieval follows in-memory cache/metadata rules.
 
-See the design spec for the full threat model and guardrails: [`docs/superpowers/specs/2026-11-29-ctxpane-design.md`](docs/superpowers/specs/2026-11-29-ctxpane-design.md).
-
 ---
 
 ## Architecture
@@ -258,7 +256,6 @@ CI runs fmt, clippy, and tests on GitHub Actions. Tagged `v*` releases publish L
 
 ## Docs
 
-- [Design spec](docs/superpowers/specs/2026-11-29-ctxpane-design.md)
 - [MCP host config](docs/mcp-host-config.md)
 - [Linux service](docs/linux-service.md)
 - [macOS service](docs/macos-service.md)
