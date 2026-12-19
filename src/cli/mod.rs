@@ -259,8 +259,20 @@ async fn run_top() -> anyhow::Result<()> {
 }
 
 async fn run_doctor() -> anyhow::Result<()> {
-    for tool in ["hyprctl", "swaymsg", "qdbus-qt6", "gdbus", "wl-paste", "xclip", "wl-copy"] {
-        let ok = std::process::Command::new("which").arg(tool).status().map(|s| s.success()).unwrap_or(false);
+    for tool in [
+        "hyprctl",
+        "swaymsg",
+        "qdbus-qt6",
+        "gdbus",
+        "wl-paste",
+        "xclip",
+        "wl-copy",
+    ] {
+        let ok = std::process::Command::new("which")
+            .arg(tool)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
         println!("{}: {}", tool, if ok { "found" } else { "missing" });
     }
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();

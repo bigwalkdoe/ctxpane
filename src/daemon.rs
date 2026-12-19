@@ -229,10 +229,27 @@ impl Daemon {
         if self.socket.exists() {
             let _ = std::fs::remove_file(&self.socket);
         }
-        let hypr = std::process::Command::new("which").arg("hyprctl").status().map(|s| s.success()).unwrap_or(false);
-        let sway = std::process::Command::new("which").arg("swaymsg").status().map(|s| s.success()).unwrap_or(false);
-        let kde = std::process::Command::new("which").arg("qdbus-qt6").status().map(|s| s.success()).unwrap_or(false);
-        tracing::info!(hyprctl = hypr, swaymsg = sway, qdbus_qt6 = kde, "compositor tools detected");
+        let hypr = std::process::Command::new("which")
+            .arg("hyprctl")
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        let sway = std::process::Command::new("which")
+            .arg("swaymsg")
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        let kde = std::process::Command::new("which")
+            .arg("qdbus-qt6")
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        tracing::info!(
+            hyprctl = hypr,
+            swaymsg = sway,
+            qdbus_qt6 = kde,
+            "compositor tools detected"
+        );
         let state = self.state.clone();
         let interval_secs = state.config.storage.eviction_interval_seconds.max(1);
         let _evict = tokio::spawn(async move {
@@ -525,12 +542,26 @@ impl Daemon {
                 };
                 if !out.is_empty() {
                     // crude parse: extract class/title substrings
-                    let app = out.split("\"class\"").nth(1).and_then(|s| s.split('"').nth(1)).unwrap_or("").to_string();
-                    let title = out.split("\"title\"").nth(1).and_then(|s| s.split('"').nth(1)).unwrap_or("").to_string();
+                    let app = out
+                        .split("\"class\"")
+                        .nth(1)
+                        .and_then(|s| s.split('"').nth(1))
+                        .unwrap_or("")
+                        .to_string();
+                    let title = out
+                        .split("\"title\"")
+                        .nth(1)
+                        .and_then(|s| s.split('"').nth(1))
+                        .unwrap_or("")
+                        .to_string();
                     let key = format!("{}|{}", app, title);
                     if !app.is_empty() && key != last {
                         last = key;
-                        let ev = crate::adapters::FocusEvent { app_id: app.clone(), app_name: app, window_title: title };
+                        let ev = crate::adapters::FocusEvent {
+                            app_id: app.clone(),
+                            app_name: app,
+                            window_title: title,
+                        };
                         state4.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
                     }
                 }
@@ -551,7 +582,9 @@ impl Daemon {
                     if o.status.success() {
                         let text = String::from_utf8_lossy(&o.stdout).to_string();
                         // parse "'app|title'" style
-                        let inner = text.trim().trim_matches(|c| c == '\'' || c == '(' || c == ')');
+                        let inner = text
+                            .trim()
+                            .trim_matches(|c| c == '\'' || c == '(' || c == ')');
                         let parts: Vec<&str> = inner.splitn(2, '|').collect();
                         if parts.len() == 2 && !parts[0].is_empty() {
                             let app = parts[0].to_string();
@@ -559,7 +592,11 @@ impl Daemon {
                             let key = format!("{}|{}", app, title);
                             if key != last {
                                 last = key;
-                                let ev = crate::adapters::FocusEvent { app_id: app.clone(), app_name: app, window_title: title };
+                                let ev = crate::adapters::FocusEvent {
+                                    app_id: app.clone(),
+                                    app_name: app,
+                                    window_title: title,
+                                };
                                 state5.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
                             }
                         }
