@@ -499,3 +499,45 @@ pub async fn call_get_clipboard_item(
     let item = crate::ipc::client::get_clipboard_item(socket, id).await?;
     Ok(serde_json::to_value(item)?)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_source_type_accepts_known_values() {
+        assert!(matches!(
+            parse_source_type(None).unwrap(),
+            crate::model::SourceType::All
+        ));
+        assert!(matches!(
+            parse_source_type(Some("all")).unwrap(),
+            crate::model::SourceType::All
+        ));
+        assert!(matches!(
+            parse_source_type(Some("clipboard")).unwrap(),
+            crate::model::SourceType::Clipboard
+        ));
+        assert!(matches!(
+            parse_source_type(Some("window")).unwrap(),
+            crate::model::SourceType::Window
+        ));
+        assert!(matches!(
+            parse_source_type(Some("windows")).unwrap(),
+            crate::model::SourceType::Window
+        ));
+        assert!(matches!(
+            parse_source_type(Some("scratchpad")).unwrap(),
+            crate::model::SourceType::Scratchpad
+        ));
+        assert!(matches!(
+            parse_source_type(Some("scratchpads")).unwrap(),
+            crate::model::SourceType::Scratchpad
+        ));
+    }
+
+    #[test]
+    fn parse_source_type_rejects_unknown_values() {
+        assert!(parse_source_type(Some("bogus")).is_err());
+    }
+}

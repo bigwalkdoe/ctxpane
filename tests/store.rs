@@ -50,3 +50,21 @@ fn max_item_bytes_rejects_oversized_content() {
         "hello", 5
     ));
 }
+
+#[test]
+fn search_since_minutes_filters_items_outside_the_window() {
+    let store = ctxpane::store::sqlite::SqliteStore::open_memory().unwrap();
+    store
+        .insert_clipboard(&ctxpane::model::ClipboardItem::new_text(
+            "com.mitchellh.ghostty",
+            "zsh",
+            "old error[E0382]: borrow of moved value",
+        ))
+        .unwrap();
+    // A zero-minute window excludes even just-inserted items because their
+    // timestamp is older than the cutoff computed at search time.
+    let hits = store
+        .search("E0382", ctxpane::model::SourceType::All, 0)
+        .unwrap();
+    assert!(hits.is_empty(), "expected no hits, got {hits:?}");
+}
