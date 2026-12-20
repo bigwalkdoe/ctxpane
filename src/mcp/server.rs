@@ -78,12 +78,13 @@ impl CtxpaneMcp {
     }
 }
 
-fn parse_source_type(s: Option<&str>) -> crate::model::SourceType {
-    match s.unwrap_or("all").to_lowercase().as_str() {
-        "clipboard" => crate::model::SourceType::Clipboard,
-        "window" | "windows" => crate::model::SourceType::Window,
-        "scratchpad" | "scratchpads" => crate::model::SourceType::Scratchpad,
-        _ => crate::model::SourceType::All,
+fn parse_source_type(s: Option<&str>) -> std::result::Result<crate::model::SourceType, String> {
+    match s.map(|s| s.to_lowercase()).as_deref() {
+        None | Some("all") => Ok(crate::model::SourceType::All),
+        Some("clipboard") => Ok(crate::model::SourceType::Clipboard),
+        Some("window") | Some("windows") => Ok(crate::model::SourceType::Window),
+        Some("scratchpad") | Some("scratchpads") => Ok(crate::model::SourceType::Scratchpad),
+        Some(other) => Err(format!("unknown source type: {other}")),
     }
 }
 
@@ -116,7 +117,8 @@ impl CtxpaneMcp {
         &self,
         Parameters(args): Parameters<SearchContextArgs>,
     ) -> std::result::Result<CallToolResult, ErrorData> {
-        let source_type = parse_source_type(args.source_type.as_deref());
+        let source_type = parse_source_type(args.source_type.as_deref())
+            .map_err(|e| ErrorData::invalid_params(e, None))?;
         let since_minutes = args.since_minutes.unwrap_or(24 * 60);
         let hits = crate::ipc::client::search_context(
             self.socket(),
@@ -452,14 +454,9 @@ pub async fn call_search_context(
     source_type: &str,
     since_minutes: u64,
 ) -> Result<serde_json::Value> {
-    let hits = crate::ipc::client::search_context(
-        socket,
-        query,
-        parse_source_type(Some(source_type)),
-        since_minutes,
-        None,
-    )
-    .await?;
+    let source_type = parse_source_type(Some(source_type)).map_err(|e| anyhow::anyhow!(e))?;
+    let hits =
+        crate::ipc::client::search_context(socket, query, source_type, since_minutes, None).await?;
     Ok(serde_json::to_value(hits)?)
 }
 

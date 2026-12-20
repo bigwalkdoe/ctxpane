@@ -42,9 +42,9 @@ echo "Investigate borrow checker error" | ctxpane pad push parser-notes
 ## Rules of thumb
 
 - Context is ephemeral and capped by TTL and item limits; do not treat it as durable storage.
-- Concealed clipboard content and denylisted apps (password managers) are filtered before indexing - if it is missing, that is by design, not a bug.
+- For clipboard items only, concealed clipboard content and denylisted apps (password managers) are filtered before indexing - if one is missing, that is by design, not a bug. Window focus events are stored without those filters.
 - Prefer `get_context_bundle` over several narrow calls; use `max_chars` to keep output small.
-- Clearing is destructive: `clear_context` / `ctxpane clear` wipes the scope you pass - confirm with the user first.
+- Clearing is destructive: `clear_context` / `ctxpane clear` wipes the scope you pass in the store - confirm with the user first. Clearing removes indexed context; it does not delete the underlying scratchpad `.md` files (they can be reindexed on a later daemon start).
 
 ## Command map
 
@@ -64,7 +64,7 @@ echo "Investigate borrow checker error" | ctxpane pad push parser-notes
 
 - **Commands fail with a connection error** - the daemon is not running; start `ctxpane daemon` or the systemd/launchd user service.
 - **Daemon will not start** - invalid `config.toml` fails startup with a clear error; fix or remove the file to fall back to defaults.
-- **Nothing captured from an app** - it is denylisted, the window was detected as incognito, or the clipboard was concealed; all are intentional privacy filters.
+- **Nothing captured from an app (clipboard)** - the app is denylisted or the clipboard content was concealed; both are intentional privacy filters for clipboard ingestion.
 - **A secret shows as `[REDACTED_SECRET]`** - redaction is on; adjust `[privacy]` in config only if the user asks.
 - **Wrong socket** - set `CTXPANE_SOCKET` to the daemon's actual path.
 
