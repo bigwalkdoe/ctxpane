@@ -578,27 +578,27 @@ impl Daemon {
                     .args(["call", "--session", "--dest", "org.gnome.Shell", "--object-path", "/org/gnome/Shell", "--method", "org.gnome.Shell.Eval", "global.display.focus_window ? (global.display.focus_window.get_wm_class() + '|' + global.display.focus_window.get_title()) : ''"])
                     .output()
                     .await;
-                if let Ok(o) = out {
-                    if o.status.success() {
-                        let text = String::from_utf8_lossy(&o.stdout).to_string();
-                        // parse "'app|title'" style
-                        let inner = text
-                            .trim()
-                            .trim_matches(|c| c == '\'' || c == '(' || c == ')');
-                        let parts: Vec<&str> = inner.splitn(2, '|').collect();
-                        if parts.len() == 2 && !parts[0].is_empty() {
-                            let app = parts[0].to_string();
-                            let title = parts[1].to_string();
-                            let key = format!("{}|{}", app, title);
-                            if key != last {
-                                last = key;
-                                let ev = crate::adapters::FocusEvent {
-                                    app_id: app.clone(),
-                                    app_name: app,
-                                    window_title: title,
-                                };
-                                state5.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
-                            }
+                if let Ok(o) = out
+                    && o.status.success()
+                {
+                    let text = String::from_utf8_lossy(&o.stdout).to_string();
+                    // parse "'app|title'" style
+                    let inner = text
+                        .trim()
+                        .trim_matches(|c| c == '\'' || c == '(' || c == ')');
+                    let parts: Vec<&str> = inner.splitn(2, '|').collect();
+                    if parts.len() == 2 && !parts[0].is_empty() {
+                        let app = parts[0].to_string();
+                        let title = parts[1].to_string();
+                        let key = format!("{}|{}", app, title);
+                        if key != last {
+                            last = key;
+                            let ev = crate::adapters::FocusEvent {
+                                app_id: app.clone(),
+                                app_name: app,
+                                window_title: title,
+                            };
+                            state5.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
                         }
                     }
                 }
