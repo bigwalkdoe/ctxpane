@@ -256,10 +256,10 @@ CI runs fmt, clippy, and tests on GitHub Actions. Tagged `v*` releases publish L
 
 ## Docs
 
-- [MCP host config](docs/mcp-host-config.md)
-- [Linux service](docs/linux-service.md)
-- [macOS service](docs/macos-service.md)
-- [Releasing](docs/releasing.md)
+• [MCP host config](docs/mcp-host-config.md)
+• [Linux service](docs/linux-service.md)
+• [macOS service](docs/macos-service.md)
+• [Releasing](docs/releasing.md)
 
 ## License
 
@@ -270,7 +270,7 @@ https://arcvanti-devtools.fly.dev/catalog/
 
 ## Commercial License
 
-Evaluate locally. For supported/production use, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/) — or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
+Evaluate locally. For supported/production use, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/): or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
 
 ### Activate a license
 
