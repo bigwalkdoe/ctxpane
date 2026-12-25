@@ -15,7 +15,7 @@ CtxPane can run as a macOS LaunchAgent for the current user.
    mkdir -p ~/Library/LaunchAgents ~/Library/Logs
    cp contrib/launchd/io.ctxpane.daemon.plist ~/Library/LaunchAgents/io.ctxpane.daemon.plist
    ```
-3. Edit `ProgramArguments` in `~/Library/LaunchAgents/io.ctxpane.daemon.plist` so the first string points to your `ctxpane` binary (for example `/Users/you/.cargo/bin/ctxpane`).
+3. Edit the plist so the first string points to your `ctxpane` binary (for example `/Users/you/.cargo/bin/ctxpane`), and replace `USERNAME` in the log paths with your home directory so they point to the `~/Library/Logs` directory you created.
 4. Load the agent:
    ```bash
    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.ctxpane.daemon.plist

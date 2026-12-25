@@ -19,9 +19,11 @@ jobs:
         run: cargo build --release
       - name: Package artifacts
         shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          tag="${{ github.ref_name }}"
+          tag="$TAG"
           out="dist/ctxpane-${tag}-linux-x86_64"
           mkdir -p "$out" dist
           cp target/release/ctxpane "$out/"
