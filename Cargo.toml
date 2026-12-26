@@ -36,6 +36,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 ulid = "1"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+arcvanti-license-sdk = { path = "../arcvanti-devtools/sdk/arcvanti-license-sdk" }
 
 [dev-dependencies]
 assert_cmd = "2"

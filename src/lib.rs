@@ -5,6 +5,7 @@ pub mod daemon;
 pub mod error;
 pub mod ipc;
 pub mod license;
+pub mod license_sdk;
 pub mod mcp;
 pub mod model;
 pub mod privacy;
