@@ -52,7 +52,11 @@ pub async fn check() -> Result<()> {
     match crate::license_sdk::check_license(&key, &base.to_string()).await {
         Ok(()) => return Ok(()),
         Err(LicenseError::NotConfigured) => { /* no token yet: use legacy path */ }
-        Err(e @ (LicenseError::Expired(_) | LicenseError::InvalidSignature | LicenseError::AudienceMismatch { .. })) => {
+        Err(
+            e @ (LicenseError::Expired(_)
+            | LicenseError::InvalidSignature
+            | LicenseError::AudienceMismatch { .. }),
+        ) => {
             bail!("license validation failed: {e}");
         }
         Err(e) => {
@@ -127,8 +131,8 @@ mod tests {
 
     #[test]
     fn check_posts_key_in_body_not_url() {
-        use std::sync::atomic::{AtomicBool, Ordering};
         use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
 
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
