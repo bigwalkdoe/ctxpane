@@ -49,7 +49,7 @@ pub async fn check() -> Result<()> {
     // Preferred path: verify a signed Ed25519 token via the SDK (offline
     // cache first, online refresh second). Falls back to the legacy POST when
     // no token is available or the service is unreachable.
-    match crate::license_sdk::check_license(&key, &base.to_string()).await {
+    match crate::license_sdk::check_license(&key, base.as_ref()).await {
         Ok(()) => return Ok(()),
         Err(LicenseError::NotConfigured) => { /* no token yet: use legacy path */ }
         Err(
