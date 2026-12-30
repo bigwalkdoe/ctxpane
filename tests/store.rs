@@ -68,3 +68,52 @@ fn search_since_minutes_filters_items_outside_the_window() {
         .unwrap();
     assert!(hits.is_empty(), "expected no hits, got {hits:?}");
 }
+
+#[test]
+fn search_since_minutes_u64_max_keeps_fresh_items() {
+    let store = ctxpane::store::sqlite::SqliteStore::open_memory().unwrap();
+    store
+        .insert_clipboard(&ctxpane::model::ClipboardItem::new_text(
+            "app",
+            "t",
+            "error[E0382] hello",
+        ))
+        .unwrap();
+    // A u64::MAX window is unbounded: no wrapping may happen in the cutoff.
+    let hits = store
+        .search("E0382", ctxpane::model::SourceType::All, u64::MAX)
+        .unwrap();
+    assert_eq!(hits.len(), 1, "expected the fresh item to be kept");
+}
+
+#[test]
+fn search_since_minutes_excludes_items_outside_a_positive_window() {
+    let store = ctxpane::store::sqlite::SqliteStore::open_memory().unwrap();
+    let mut old = ctxpane::model::ClipboardItem::new_text(
+        "app",
+        "t",
+        "error[E0382] old",
+    );
+    old.timestamp = chrono::Utc::now() - chrono::Duration::hours(2);
+    store.insert_clipboard(&old).unwrap();
+    store
+        .insert_clipboard(&ctxpane::model::ClipboardItem::new_text(
+            "app",
+            "t",
+            "error[E0382] fresh",
+        ))
+        .unwrap();
+
+    // 60-minute window: only the fresh item.
+    let hits = store
+        .search("E0382", ctxpane::model::SourceType::All, 60)
+        .unwrap();
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].snippet.contains("fresh"));
+
+    // Large window: both items.
+    let hits = store
+        .search("E0382", ctxpane::model::SourceType::All, 24 * 60)
+        .unwrap();
+    assert_eq!(hits.len(), 2);
+}

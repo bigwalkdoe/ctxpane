@@ -338,7 +338,12 @@ impl SqliteStore {
         source_type: SourceType,
         since_minutes: u64,
     ) -> Result<Vec<SearchHit>> {
-        let cutoff = Utc::now() - chrono::Duration::minutes(since_minutes as i64);
+        let cutoff: Option<DateTime<Utc>> =
+            if since_minutes > i64::MAX as u64 {
+                None
+            } else {
+                Some(Utc::now() - chrono::Duration::minutes(since_minutes as i64))
+            };
         let mut hits = Vec::new();
         let conn = self.conn.lock().unwrap();
         let q = format!("\"{}\"", query.replace('"', " "));
@@ -405,7 +410,10 @@ impl SqliteStore {
                 hits.push(r?);
             }
         }
-        Ok(hits.into_iter().filter(|h| h.timestamp >= cutoff).collect())
+        Ok(hits
+            .into_iter()
+            .filter(|h| cutoff.map_or(true, |c| h.timestamp >= c))
+            .collect())
     }
 
     pub fn clear(&self, scope: ClearScope) -> Result<()> {
