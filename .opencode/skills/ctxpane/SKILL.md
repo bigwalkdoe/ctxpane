@@ -44,7 +44,7 @@ echo "Investigate borrow checker error" | ctxpane pad push parser-notes
 - Context is ephemeral and capped by TTL and item limits; do not treat it as durable storage.
 - For clipboard items only, concealed clipboard content and denylisted apps (password managers) are filtered before indexing - if one is missing, that is by design, not a bug. Window focus events are stored without those filters.
 - Prefer `get_context_bundle` over several narrow calls; use `max_chars` to keep output small.
-- Clearing is destructive: `clear_context` / `ctxpane clear` wipes the scope you pass in the store - confirm with the user first. Clearing removes indexed context; it does not delete the underlying scratchpad `.md` files (they can be reindexed on a later daemon start).
+- Clearing is destructive: `clear_context` / `ctxpane clear` wipes the scope you pass in the store - confirm with the user first. Clearing removes indexed context; it does not delete the underlying scratchpad `.md` files.
 
 ## Command map
 

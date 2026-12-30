@@ -271,8 +271,6 @@ The bundled `arcvanti-license-sdk` is proprietary and licensed under its own ter
 
 Evaluate locally under the MIT license. For supported/production use with license enforcement, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/) — or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
 
-Evaluate locally. For supported/production use, get a commercial license at [Arcvanti Devtools](https://arcvanti-devtools.fly.dev/catalog/): or get the [Bundle](https://arcvanti-devtools.fly.dev/catalog/) for all tools.
-
 ### Activate a license
 
 ```bash

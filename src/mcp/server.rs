@@ -28,7 +28,7 @@ pub struct CtxpaneMcp {
 pub struct SearchContextArgs {
     /// Full-text query to search for.
     pub query: String,
-    /// Source type: all, clipboard, window, or scratchpad.
+    /// Source type: all, clipboard, window, windows, or scratchpad, or scratchpads.
     pub source_type: Option<String>,
     /// Only include items from the last N minutes.
     pub since_minutes: Option<u64>,
