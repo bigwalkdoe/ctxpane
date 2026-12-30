@@ -1,3 +1,4 @@
+#![cfg(feature = "arcvanti-license-sdk")]
 //! Phase 5 rollout pilot acceptance tests for the ctxpane license integration.
 
 use arcvanti_license_sdk::{LicenseClient, LicenseClientConfig};

@@ -13,6 +13,9 @@ categories = ["command-line-utilities", "development-tools"]
 name = "ctxpane"
 path = "src/bin/ctxpane.rs"
 
+[features]
+arcvanti-license-sdk = ["dep:arcvanti-license-sdk"]
+
 [dependencies]
 anyhow = "1"
 base64 = "0.22"
@@ -37,7 +40,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 ulid = "1"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
-arcvanti-license-sdk = { path = "sdk/arcvanti-license-sdk" }
+arcvanti-license-sdk = { path = "sdk/arcvanti-license-sdk", optional = true }
 
 # vendored SDK dependencies (arcvanti-license-sdk)
 ed25519 = "3"

@@ -4,7 +4,9 @@ pub mod config;
 pub mod daemon;
 pub mod error;
 pub mod ipc;
+#[cfg(feature = "arcvanti-license-sdk")]
 pub mod license;
+#[cfg(feature = "arcvanti-license-sdk")]
 pub mod license_sdk;
 pub mod mcp;
 pub mod model;
