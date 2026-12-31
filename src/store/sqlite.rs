@@ -411,7 +411,7 @@ impl SqliteStore {
         }
         Ok(hits
             .into_iter()
-            .filter(|h| cutoff.map_or(true, |c| h.timestamp >= c))
+            .filter(|h| cutoff.is_none_or(|c| h.timestamp >= c))
             .collect())
     }
 
