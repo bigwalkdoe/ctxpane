@@ -89,11 +89,7 @@ fn search_since_minutes_u64_max_keeps_fresh_items() {
 #[test]
 fn search_since_minutes_excludes_items_outside_a_positive_window() {
     let store = ctxpane::store::sqlite::SqliteStore::open_memory().unwrap();
-    let mut old = ctxpane::model::ClipboardItem::new_text(
-        "app",
-        "t",
-        "error[E0382] old",
-    );
+    let mut old = ctxpane::model::ClipboardItem::new_text("app", "t", "error[E0382] old");
     old.timestamp = chrono::Utc::now() - chrono::Duration::hours(2);
     store.insert_clipboard(&old).unwrap();
     store
