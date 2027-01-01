@@ -1,5 +1,6 @@
 use crate::adapters::{self, AdapterEvent};
 use crate::config::Config;
+use crate::image_cache;
 use crate::model::{AdapterCapabilities, ClearScope, ClipboardItem, WindowEvent};
 use crate::privacy::PrivacyPipeline;
 use crate::store::sqlite::SqliteStore;
@@ -73,12 +74,19 @@ impl DaemonState {
     pub fn cached_image_base64(&self, id: &str) -> Option<String> {
         let mut cache = self.image_cache.lock().unwrap();
         if let Some((bytes, when)) = cache.get(id) {
-            if when.elapsed() <= Duration::from_secs(15 * 60) {
+            if when.elapsed() <= image_cache::TTL {
                 return Some(base64::engine::general_purpose::STANDARD.encode(bytes));
             }
             cache.remove(id);
         }
         None
+    }
+
+    /// Reclaim expired and over-cap image entries. Called from the eviction tick.
+    pub fn evict_image_cache(&self) {
+        let cfg = &self.config.image_cache;
+        let mut cache = self.image_cache.lock().unwrap();
+        image_cache::evict(&mut cache, Instant::now(), cfg.max_entries, cfg.max_bytes);
     }
 
     fn current_session(&self) -> String {
@@ -259,6 +267,7 @@ impl Daemon {
                 let _ = state
                     .store
                     .enforce_retention(chrono::Utc::now(), &state.config);
+                state.evict_image_cache();
             }
         });
         // Best-effort clipboard polling capture (Linux). Mutter does not implement
