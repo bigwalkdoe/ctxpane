@@ -58,6 +58,30 @@ fn gnome_focus_available() -> bool {
         .unwrap_or(false)
 }
 
+/// Returns true if any MIME type line advertises the KDE password-manager
+/// concealed hint (`x-kde-passwordManagerHint`). Used to drop concealed
+/// clipboard content before indexing. Only the Wayland/KDE clipboard path
+/// reads type lists; X11/macOS/Windows concealed detection is not covered here.
+pub fn clipboard_types_include_concealed(types: &str) -> bool {
+    types
+        .lines()
+        .any(|line| line.trim() == "x-kde-passwordManagerHint")
+}
+
+/// List the MIME types currently offered on the Wayland clipboard via
+/// `wl-paste --list-types`, or `None` if wl-paste is unavailable/fails.
+pub fn list_clipboard_types() -> Option<String> {
+    let out = Command::new("wl-paste")
+        .arg("--list-types")
+        .output()
+        .ok()?;
+    if out.status.success() {
+        Some(String::from_utf8_lossy(&out.stdout).to_string())
+    } else {
+        None
+    }
+}
+
 impl ContextAdapter for WaylandAdapter {
     fn name(&self) -> &'static str {
         "wayland-generic"

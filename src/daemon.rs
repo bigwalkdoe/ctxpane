@@ -330,7 +330,18 @@ impl Daemon {
                     };
                     if !text.is_empty() && text != last {
                         last = text.clone();
-                        let ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                        let mut ev = crate::model::ClipboardEvent::text("clipboard", "", &text);
+                        let (cur_app, cur_title) = {
+                            let w = state2.current_window.lock().unwrap();
+                            w.as_ref()
+                                .map(|w| (w.app_id.clone(), w.window_title.clone()))
+                                .unwrap_or_default()
+                        };
+                        ev.incognito = crate::privacy::detect_incognito(&cur_app, &cur_title);
+                        if let Some(types) = crate::adapters::linux_wayland::list_clipboard_types() {
+                            ev.concealed =
+                                crate::adapters::linux_wayland::clipboard_types_include_concealed(&types);
+                        }
                         state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
                     }
                 }
