@@ -419,41 +419,69 @@ impl Daemon {
         }
         let backend = self.state.backend.clone();
         if backend == "kde-plasma" {
-            // KDE focus polling (best-effort).
+            // KDE focus polling: prefer kdotool (KWin), fall back to qdbus
+            // queryWindowInfo. Best-effort; emits each window once after
+            // min_focus_duration_ms and ignores shorter-lived windows.
             let state3 = self.state.clone();
+            let min_hold = Duration::from_millis(self.state.config.window_tracker.min_focus_duration_ms);
             let _focus = tokio::spawn(async move {
-                let mut last = String::new();
+                let mut last_emitted = String::new();
+                let mut current_key = String::new();
+                let mut current_since = Instant::now();
                 let mut interval = tokio::time::interval(std::time::Duration::from_secs(2));
                 loop {
                     interval.tick().await;
-                    let out = tokio::process::Command::new("qdbus-qt6")
-                        .args(["org.kde.KWin", "/KWin", "queryWindowInfo"])
-                        .output()
-                        .await;
-                    if let Ok(o) = out
-                        && o.status.success()
-                    {
-                        let text = String::from_utf8_lossy(&o.stdout).to_string();
-                        let mut app = String::new();
-                        let mut title = String::new();
-                        for line in text.lines() {
-                            if let Some(v) = line.strip_prefix("resourceClass:") {
-                                app = v.trim().to_string();
+                    let kdotool_result = if crate::adapters::linux_kde_focus::kdotool_available() {
+                        crate::adapters::linux_kde_focus::active_window_kdotool()
+                    } else {
+                        None
+                    };
+                    let qdbus_result = {
+                        let out = tokio::process::Command::new("qdbus-qt6")
+                            .args(["org.kde.KWin", "/KWin", "queryWindowInfo"])
+                            .output()
+                            .await;
+                        match out {
+                            Ok(o) if o.status.success() => {
+                                let text = String::from_utf8_lossy(&o.stdout).to_string();
+                                let mut app = String::new();
+                                let mut title = String::new();
+                                for line in text.lines() {
+                                    if let Some(v) = line.strip_prefix("resourceClass:") {
+                                        app = v.trim().to_string();
+                                    }
+                                    if let Some(v) = line.strip_prefix("caption:") {
+                                        title = v.trim().to_string();
+                                    }
+                                }
+                                if app.is_empty() {
+                                    None
+                                } else {
+                                    Some(crate::adapters::FocusEvent {
+                                        app_id: app.clone(),
+                                        app_name: app,
+                                        window_title: title,
+                                    })
+                                }
                             }
-                            if let Some(v) = line.strip_prefix("caption:") {
-                                title = v.trim().to_string();
-                            }
+                            _ => None,
                         }
-                        let key = format!("{}|{}", app, title);
-                        if !app.is_empty() && key != last {
-                            last = key;
-                            let ev = crate::adapters::FocusEvent {
-                                app_id: app.clone(),
-                                app_name: app,
-                                window_title: title,
-                            };
-                            state3.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
-                        }
+                    };
+                    let Some(ev) = crate::adapters::linux_kde_focus::select_focus(kdotool_result, qdbus_result)
+                    else {
+                        continue;
+                    };
+                    let key = format!("{}|{}", ev.app_id, ev.window_title);
+                    if key == last_emitted {
+                        continue;
+                    }
+                    if key != current_key {
+                        current_key = key.clone();
+                        current_since = Instant::now();
+                    }
+                    if current_since.elapsed() >= min_hold {
+                        last_emitted = key;
+                        state3.ingest_event(crate::adapters::AdapterEvent::Focus(ev));
                     }
                 }
             });
