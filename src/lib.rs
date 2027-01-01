@@ -3,6 +3,7 @@ pub mod cli;
 pub mod config;
 pub mod daemon;
 pub mod error;
+pub mod image_cache;
 pub mod ipc;
 #[cfg(feature = "arcvanti-license-sdk")]
 pub mod license;
