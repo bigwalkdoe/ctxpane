@@ -13,6 +13,10 @@ categories = ["command-line-utilities", "development-tools"]
 name = "ctxpane"
 path = "src/bin/ctxpane.rs"
 
+[[bin]]
+name = "ctxpane-mcp"
+path = "src/bin/ctxpane-mcp.rs"
+
 [features]
 arcvanti-license-sdk = ["dep:arcvanti-license-sdk"]
 
