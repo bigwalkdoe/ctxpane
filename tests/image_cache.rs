@@ -1,6 +1,6 @@
+use ctxpane::image_cache::{TTL, evict};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-use ctxpane::image_cache::{evict, TTL};
 
 fn entry(age: Duration) -> (Vec<u8>, Instant) {
     (vec![0u8; 4], Instant::now() - age)
@@ -51,9 +51,18 @@ fn test_zero_entries_limit_disables_entry_cap_only() {
 #[test]
 fn test_cap_bytes_evicts_oldest() {
     let mut c: HashMap<String, (Vec<u8>, Instant)> = HashMap::new();
-    c.insert("a".into(), (vec![0u8; 100], Instant::now() - Duration::from_secs(600)));
-    c.insert("b".into(), (vec![0u8; 100], Instant::now() - Duration::from_secs(500)));
-    c.insert("c".into(), (vec![0u8; 100], Instant::now() - Duration::from_secs(400)));
+    c.insert(
+        "a".into(),
+        (vec![0u8; 100], Instant::now() - Duration::from_secs(600)),
+    );
+    c.insert(
+        "b".into(),
+        (vec![0u8; 100], Instant::now() - Duration::from_secs(500)),
+    );
+    c.insert(
+        "c".into(),
+        (vec![0u8; 100], Instant::now() - Duration::from_secs(400)),
+    );
     evict(&mut c, Instant::now(), 0, 250); // 300 bytes > 250
     assert_eq!(c.len(), 2);
     assert!(!c.contains_key("a"));

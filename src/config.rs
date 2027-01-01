@@ -292,8 +292,8 @@ mod tests {
 
     #[test]
     fn image_cache_section_parsed() {
-        let cfg: Config = toml::from_str("[image_cache]\nmax_entries = 10\nmax_bytes = 1024\n")
-            .unwrap();
+        let cfg: Config =
+            toml::from_str("[image_cache]\nmax_entries = 10\nmax_bytes = 1024\n").unwrap();
         assert_eq!(cfg.image_cache.max_entries, 10);
         assert_eq!(cfg.image_cache.max_bytes, 1024);
     }
