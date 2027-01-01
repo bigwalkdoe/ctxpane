@@ -1,6 +1,7 @@
 pub mod gnome;
 pub mod kde;
 pub mod linux_kde;
+pub mod linux_kde_focus;
 pub mod linux_wayland;
 pub mod linux_x11;
 #[cfg(target_os = "macos")]
