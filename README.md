@@ -47,7 +47,7 @@ cd ctxpane
 cargo install --path .
 ```
 
-This installs the `ctxpane` binary.
+This installs the `ctxpane` and `ctxpane-mcp` binaries. `ctxpane-mcp` is a dedicated MCP stdio server equivalent to `ctxpane mcp`, convenient for MCP host configs that launch a single server command.
 
 ### Start the daemon
 
