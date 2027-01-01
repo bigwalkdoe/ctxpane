@@ -307,6 +307,10 @@ impl Daemon {
                                 .unwrap_or_default()
                         };
                         ev.incognito = crate::privacy::detect_incognito(&cur_app, &cur_title);
+                        if let Some(types) = crate::adapters::linux_wayland::list_clipboard_types_primary() {
+                            ev.concealed =
+                                crate::adapters::linux_wayland::clipboard_types_include_concealed(&types);
+                        }
                         state2.ingest_event(crate::adapters::AdapterEvent::Clipboard(ev));
                     }
                     let out = tokio::process::Command::new("wl-paste")
