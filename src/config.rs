@@ -93,6 +93,15 @@ pub struct CaptureConfig {
     pub clipboard_poll_interval_seconds: u64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ImageCacheConfig {
+    #[serde(default = "default_image_cache_max_entries")]
+    pub max_entries: usize,
+    #[serde(default = "default_image_cache_max_bytes")]
+    pub max_bytes: usize,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -106,6 +115,8 @@ pub struct Config {
     pub scratchpad: ScratchpadConfig,
     #[serde(default)]
     pub capture: CaptureConfig,
+    #[serde(default)]
+    pub image_cache: ImageCacheConfig,
 }
 
 impl Default for StorageConfig {
@@ -156,6 +167,15 @@ impl Default for CaptureConfig {
         Self {
             clipboard: true,
             clipboard_poll_interval_seconds: default_clipboard_poll_interval_seconds(),
+        }
+    }
+}
+
+impl Default for ImageCacheConfig {
+    fn default() -> Self {
+        Self {
+            max_entries: default_image_cache_max_entries(),
+            max_bytes: default_image_cache_max_bytes(),
         }
     }
 }
@@ -224,6 +244,12 @@ fn default_auto_expire_hours() -> u64 {
 fn default_clipboard_poll_interval_seconds() -> u64 {
     5
 }
+fn default_image_cache_max_entries() -> usize {
+    256
+}
+fn default_image_cache_max_bytes() -> usize {
+    32 * 1024 * 1024
+}
 
 #[cfg(test)]
 mod tests {
@@ -255,5 +281,20 @@ mod tests {
     fn unknown_capture_field_is_rejected() {
         let err = toml::from_str::<Config>("[capture]\nclipbord = false\n").unwrap_err();
         assert!(err.to_string().contains("unknown field"));
+    }
+
+    #[test]
+    fn image_cache_defaults_when_section_absent() {
+        let cfg: Config = toml::from_str("[storage]\nttl_minutes = 4\n").unwrap();
+        assert_eq!(cfg.image_cache.max_entries, 256);
+        assert_eq!(cfg.image_cache.max_bytes, 32 * 1024 * 1024);
+    }
+
+    #[test]
+    fn image_cache_section_parsed() {
+        let cfg: Config = toml::from_str("[image_cache]\nmax_entries = 10\nmax_bytes = 1024\n")
+            .unwrap();
+        assert_eq!(cfg.image_cache.max_entries, 10);
+        assert_eq!(cfg.image_cache.max_bytes, 1024);
     }
 }
